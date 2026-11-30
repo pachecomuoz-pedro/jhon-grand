@@ -13,6 +13,7 @@ Internet ─► Caddy (80/443, HTTPS automático)
 - [Carpetas y requisitos](#carpetas-y-requisitos)
 - [Probar en tu computadora](#probar-en-tu-computadora)
 - [Instalar en un servidor real](#instalar-en-un-servidor-real)
+- [Jhon Grand: instalación paso a paso](#jhon-grand-instalación-paso-a-paso)
 - [El archivo `.env`](#el-archivo-env)
 - [Activar pagos con Stripe](#activar-pagos-con-stripe)
 - [Tareas programadas (cron)](#tareas-programadas-cron)
@@ -57,8 +58,9 @@ chmod +x scripts/tienda.sh
 
 1. Compra el dominio y crea un registro DNS tipo **A** que apunte a la IP del servidor.
 2. Abre los puertos **80 y 443** en el firewall del servidor.
-3. Copia las tres carpetas al servidor y ejecuta:
+3. Copia las tres carpetas al servidor, dale permisos al script (ver [Permission denied](#problemas-comunes)) y ejecuta:
    ```bash
+   chmod +x scripts/tienda.sh
    ./scripts/tienda.sh construir
    ./scripts/tienda.sh instalar midominio.com "Mi Tienda" dueno@correo.com
    ```
@@ -207,7 +209,9 @@ Prueba sin enviar nada: `./scripts/tienda.sh manage send_abandoned_carts --dry-r
 | Ejecutar un archivo SQL (carga de productos) | `sql archivo.sql` (respalda primero) |
 | Aplicar cambios del `.env` (correo, Google, Stripe) | edita `.env` y `iniciar` |
 | Pruebas del backend sobre MariaDB | `probar` |
+| Aplicar / bloquear la marca del cliente | `manage apply_brand jhon_grand --lock` (`--unlock` la libera) |
 | Borrar la tienda | `desinstalar` (hace respaldo antes) |
+| Ver todos los comandos | `ayuda` |
 
 Todos se ejecutan como `./scripts/tienda.sh <comando>`; `ayuda` los lista.
 `actualizar` siempre respalda primero. Las migraciones y `create_roles` se aplican solas al arrancar el backend.
@@ -281,6 +285,8 @@ Haz el flujo anterior primero en tu computadora (`--local`), pruébalo, y luego 
 
 | Síntoma | Causa y solución |
 |---|---|
+| `Permission denied` al ejecutar `./scripts/tienda.sh` | El script perdió el permiso de ejecución (pasa al descomprimir un zip o copiar desde Windows): `chmod +x scripts/tienda.sh` |
+| `bad interpreter: /usr/bin/env bash^M` o `$'\r': command not found` | El script tiene finales de línea de Windows (CRLF): `sed -i 's/\r$//' scripts/tienda.sh` |
 | `Access denied for user 'tienda'` al instalar | Quedó un volumen de un intento anterior con otras contraseñas: `docker compose -p tienda down -v` y vuelve a `instalar` |
 | `demo.localhost` no abre | Con `--local` el dominio debe terminar en `.localhost` (no `demolocalhost`) |
 | La tienda funciona pero «Tarjeta» no aparece | Faltan `STRIPE_SECRET_KEY` o `STRIPE_PUBLISHABLE_KEY` en `.env`, o no ejecutaste `iniciar`; la config se cachea hasta 60 s |
@@ -292,6 +298,51 @@ Haz el flujo anterior primero en tu computadora (`--local`), pruébalo, y luego 
 | El certificado HTTPS no se emite | El DNS aún no apunta al servidor, o los puertos 80/443 están cerrados: `logs caddy` |
 
 
-## Marca del cliente
+## Jhon Grand: instalación paso a paso
 
-Después de instalar: `./tienda.sh manage apply_brand jhon_grand --lock` (marca fija; sin `--lock` el dueño puede cambiar colores y tipografías desde Configuración).
+Ruta en el servidor: `/home/jhon-grand/`, con las tres carpetas hermanas (`ecommerce_back`, `ecommerce_front`, `ecommerce-deploy`).
+
+> Si `BACK_DIR`/`FRONT_DIR` no coinciden con los nombres de tus carpetas, `construir` avisa «No encuentro …/Dockerfile». Renombra las carpetas a `ecommerce_back` y `ecommerce_front`, o pon las rutas en el `.env`.
+
+### 1. Preparar el script (una sola vez)
+
+```bash
+cd /home/jhon-grand/ecommerce-deploy
+chmod +x scripts/tienda.sh              # arregla «Permission denied»
+sed -i 's/\r$//' scripts/tienda.sh      # limpia finales de línea de Windows (CRLF)
+```
+
+Si la carpeta viene de un zip o de Windows, haz lo mismo por si acaso. El `sed` no daña el archivo si ya está limpio.
+
+### 2. Construir e instalar
+
+```bash
+./scripts/tienda.sh construir
+./scripts/tienda.sh instalar midominio.com "Jhon Grand" correo@admin.com
+```
+
+Guarda la contraseña de administrador que imprime (se muestra una sola vez).
+
+### 3. Aplicar la marca (con candado)
+
+```bash
+./scripts/tienda.sh manage apply_brand jhon_grand --lock
+```
+
+Pone logos, favicon, colores (índigo y dorado), tipografías (Cinzel y Montserrat) y encabezado oscuro. Con `--lock` el dueño ya no puede cambiar la identidad visual desde Configuración; textos, contacto, banners y productos siguen editables. No hace falta reconstruir. Para liberar la marca: `manage apply_brand jhon_grand --unlock`.
+
+### 4. Completar desde el panel (`/admin`)
+
+Teléfono, WhatsApp, correo, dirección y redes (Configuración), banners, categorías y productos con sus fotos.
+
+### 5. Correo, pagos y tareas programadas
+
+Llena en el `.env` las variables de correo y, si aplica, Stripe, y ejecuta `./scripts/tienda.sh iniciar`. Programa los cron de [Tareas programadas](#tareas-programadas-cron).
+
+### Actualizar después
+
+```bash
+cd /home/jhon-grand/ecommerce-deploy
+./scripts/tienda.sh construir
+./scripts/tienda.sh actualizar
+```
