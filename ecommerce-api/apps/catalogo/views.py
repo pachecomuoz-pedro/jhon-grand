@@ -1,0 +1,211 @@
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+from django.db.models import Max, Min, ProtectedError, Prefetch, Q
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ParseError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from apps.core.permissions import ModelPermissions, require_perm
+
+from .models import Category, Product, ProductImage, ProductVariant, StockMovement
+from .serializers import (
+    CategoryPublicSerializer,
+    CategorySerializer,
+    ProductDetailSerializer,
+    ProductImageSerializer,
+    ProductListSerializer,
+    ProductSerializer,
+    SetOptionsSerializer,
+    StockMovementSerializer,
+    VariantSerializer,
+)
+
+# --------------------------------------------------------------------------- #
+# Público
+# --------------------------------------------------------------------------- #
+
+
+class CategoryPublicViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/catalogo/categories/?parent=root|<slug>"""
+
+    serializer_class = CategoryPublicSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    pagination_class = None
+    lookup_field = "slug"
+
+    def get_queryset(self):
+        qs = Category.objects.filter(is_active=True).select_related("parent")
+        parent = self.request.query_params.get("parent")
+        if parent == "root":
+            qs = qs.filter(parent__isnull=True)
+        elif parent:
+            qs = qs.filter(parent__slug=parent)
+        return qs
+
+
+def _decimal_param(request, name):
+    raw = request.query_params.get(name)
+    if raw in (None, ""):
+        return None
+    try:
+        return Decimal(raw)
+    except InvalidOperation:
+        raise ParseError(f"'{name}' debe ser un número.")
+
+
+class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/catalogo/products/ con ?category= ?search= ?min_price= ?max_price=
+    ?featured=1 ?ordering=price|-price|name|-name|newest"""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    lookup_field = "slug"
+    ORDERINGS = {
+        "price": "min_price", "-price": "-min_price",
+        "name": "name", "-name": "-name", "newest": "-created_at",
+    }
+
+    def get_serializer_class(self):
+        return ProductDetailSerializer if self.action == "retrieve" else ProductListSerializer
+
+    def get_queryset(self):
+        active = Q(variants__is_active=True)
+        qs = (
+            Product.objects.filter(is_active=True, category__is_active=True)
+            .annotate(
+                min_price=Min("variants__price", filter=active),
+                max_price=Max("variants__price", filter=active),
+            )
+            .filter(min_price__isnull=False)  # solo productos con alguna variante activa
+            .select_related("category")
+            .prefetch_related(
+                Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True)),
+                "images",
+            )
+        )
+        params = self.request.query_params
+        if slug := params.get("category"):
+            category = Category.objects.filter(slug=slug, is_active=True).first()
+            qs = qs.filter(category_id__in=category.descendant_ids()) if category else qs.none()
+        if text := params.get("search"):
+            qs = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text))
+        if (low := _decimal_param(self.request, "min_price")) is not None:
+            qs = qs.filter(min_price__gte=low)
+        if (high := _decimal_param(self.request, "max_price")) is not None:
+            qs = qs.filter(min_price__lte=high)
+        if params.get("featured") in ("1", "true"):
+            qs = qs.filter(is_featured=True)
+        return qs.order_by(self.ORDERINGS.get(params.get("ordering"), "name"), "id")
+
+
+# --------------------------------------------------------------------------- #
+# Personal (requiere sesión y permisos del rol)
+# --------------------------------------------------------------------------- #
+
+
+class ProtectedDeleteMixin:
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise serializers.ValidationError(
+                "No se puede eliminar porque tiene información relacionada "
+                "(productos, existencias o pedidos). Desactívalo en su lugar."
+            )
+
+
+class CategoryStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    queryset = Category.objects.select_related("parent")
+    serializer_class = CategorySerializer
+    permission_classes = [ModelPermissions]
+
+
+class ProductStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    """?search= ?category=<id> ?is_active=true|false"""
+
+    queryset = Product.objects.select_related("category").prefetch_related("variants", "images")
+    serializer_class = ProductSerializer
+    permission_classes = [ModelPermissions]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+        if text := params.get("search"):
+            qs = qs.filter(Q(name__icontains=text) | Q(variants__sku__icontains=text)).distinct()
+        if category := params.get("category"):
+            qs = qs.filter(category_id=category)
+        if params.get("is_active") in ("true", "false"):
+            qs = qs.filter(is_active=params["is_active"] == "true")
+        return qs
+
+    @action(
+        detail=True, methods=["post"], url_path="set-options",
+        permission_classes=[require_perm("catalogo.change_product"), require_perm("catalogo.change_productvariant")],
+    )
+    def set_options(self, request, pk=None):
+        """POST {option_names: [...], variants: [{id, options}]}: cambia ejes y opciones juntos."""
+        product = self.get_object()
+        serializer = SetOptionsSerializer(data=request.data, context={"product": product})
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        with transaction.atomic():
+            product.option_names = data["option_names"]
+            product.save(update_fields=["option_names", "updated_at"])
+            new_options = {v["id"]: v["options"] for v in data["variants"]}
+            for variant in product.variants.all():
+                variant.options = new_options[variant.id]
+                variant.save(update_fields=["options", "updated_at"])
+        return Response(ProductSerializer(self.get_queryset().get(pk=product.pk), context={"request": request}).data)
+
+
+class VariantStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    """?product=<id> ?search=<sku>"""
+
+    queryset = ProductVariant.objects.select_related("product")
+    serializer_class = VariantSerializer
+    permission_classes = [ModelPermissions]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if product := self.request.query_params.get("product"):
+            qs = qs.filter(product_id=product)
+        if text := self.request.query_params.get("search"):
+            qs = qs.filter(sku__icontains=text)
+        return qs
+
+
+class ImageStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
+    """Acepta multipart/form-data para subir la imagen. ?product=<id>"""
+
+    queryset = ProductImage.objects.all()
+    serializer_class = ProductImageSerializer
+    permission_classes = [ModelPermissions]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if product := self.request.query_params.get("product"):
+            qs = qs.filter(product_id=product)
+        return qs
+
+
+class StockMovementStaffViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Historial de inventario: solo listar y crear. ?variant=<id>"""
+
+    queryset = StockMovement.objects.select_related("variant")
+    serializer_class = StockMovementSerializer
+    permission_classes = [ModelPermissions]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if variant := self.request.query_params.get("variant"):
+            qs = qs.filter(variant_id=variant)
+        return qs

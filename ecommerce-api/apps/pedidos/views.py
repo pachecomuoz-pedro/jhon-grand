@@ -1,0 +1,233 @@
+from django.db.models import Q
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core.permissions import ModelPermissions, require_perm
+
+from . import services
+from .models import CartItem, Order
+from .serializers import (
+    AddItemSerializer,
+    CartSerializer,
+    CheckoutSerializer,
+    CouponSerializer,
+    MergeSerializer,
+    OrderDetailSerializer,
+    OrderListSerializer,
+    QuantitySerializer,
+    StatusChangeSerializer,
+)
+from .services import OrderError
+
+
+def api_error(error):
+    return ValidationError({"detail": error.messages})
+
+
+def cart_response(request, http_status=status.HTTP_200_OK):
+    cart = services.get_cart(request.user)
+    return Response(CartSerializer(cart, context={"request": request}).data, status=http_status)
+
+
+# --------------------------------------------------------------------------- #
+# Carrito (cliente autenticado)
+# --------------------------------------------------------------------------- #
+
+
+class CartView(APIView):
+    """GET: ver el carrito con precios vigentes. DELETE: vaciarlo."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return cart_response(request)
+
+    def delete(self, request):
+        services.get_cart(request.user).items.all().delete()
+        return cart_response(request)
+
+
+class CartItemsView(APIView):
+    """POST {variant, quantity=1}: agrega (o suma) una variante al carrito."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = AddItemSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            services.add_to_cart(request.user, **serializer.validated_data)
+        except OrderError as e:
+            raise api_error(e)
+        return cart_response(request, status.HTTP_201_CREATED)
+
+
+class CartItemDetailView(APIView):
+    """PATCH {quantity}: cambia la cantidad. DELETE: quita el artículo."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get_item(self, request, pk):
+        item = CartItem.objects.filter(pk=pk, cart__user=request.user).select_related(
+            "variant__product__category"
+        ).first()
+        if item is None:
+            raise NotFound()
+        return item
+
+    def patch(self, request, pk):
+        item = self.get_item(request, pk)
+        serializer = QuantitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            services.set_item_quantity(item, serializer.validated_data["quantity"])
+        except OrderError as e:
+            raise api_error(e)
+        return cart_response(request)
+
+    def delete(self, request, pk):
+        self.get_item(request, pk).delete()
+        return cart_response(request)
+
+
+class CartCouponView(APIView):
+    """POST {code}: aplica un cupón al carrito. DELETE: lo quita."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = CouponSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            services.apply_coupon(request.user, serializer.validated_data["code"])
+        except OrderError as e:
+            raise api_error(e)
+        return cart_response(request)
+
+    def delete(self, request):
+        services.remove_coupon(request.user)
+        return cart_response(request)
+
+
+class CartMergeView(APIView):
+    """POST {items: [{variant, quantity}]}: une el carrito de invitado con el del cliente."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = MergeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        entries = [(e["variant"], e["quantity"]) for e in serializer.validated_data["items"]]
+        services.merge_into_cart(request.user, entries)
+        return cart_response(request)
+
+
+# --------------------------------------------------------------------------- #
+# Checkout y pedidos del cliente
+# --------------------------------------------------------------------------- #
+
+
+def orders_queryset():
+    return Order.objects.prefetch_related("items", "history__changed_by")
+
+
+class CheckoutView(APIView):
+    """POST {fulfillment, payment_method, address?, notes?}: convierte el carrito en pedido."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = CheckoutSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        try:
+            order = services.create_order(request.user, **serializer.validated_data)
+        except OrderError as e:
+            raise api_error(e)
+        order = orders_queryset().get(pk=order.pk)
+        return Response(OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED)
+
+
+class MyOrderViewSet(viewsets.ReadOnlyModelViewSet):
+    """Pedidos del cliente autenticado. POST orders/<número>/cancel/ mientras estén pendientes."""
+
+    permission_classes = [IsAuthenticated]
+    lookup_field = "number"
+
+    def get_queryset(self):
+        return orders_queryset().filter(customer=self.request.user)
+
+    def get_serializer_class(self):
+        return OrderListSerializer if self.action == "list" else OrderDetailSerializer
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, number=None):
+        order = self.get_object()
+        try:
+            services.customer_cancel(order, request.user)
+        except OrderError as e:
+            raise api_error(e)
+        return Response(OrderDetailSerializer(self.get_queryset().get(pk=order.pk)).data)
+
+
+# --------------------------------------------------------------------------- #
+# Pedidos del personal
+# --------------------------------------------------------------------------- #
+
+
+class StaffOrderViewSet(viewsets.ReadOnlyModelViewSet):
+    """?status= ?payment_status= ?fulfillment= ?search=<número, nombre o correo>
+
+    Los cambios (estado, pago) van por acciones que validan las reglas del negocio.
+    """
+
+    queryset = orders_queryset()
+    permission_classes = [ModelPermissions]
+    lookup_field = "number"
+
+    def get_serializer_class(self):
+        return OrderListSerializer if self.action == "list" else OrderDetailSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+        for field in ("status", "payment_status", "fulfillment"):
+            if params.get(field):
+                qs = qs.filter(**{field: params[field]})
+        if text := params.get("search"):
+            qs = qs.filter(
+                Q(number__icontains=text) | Q(customer_name__icontains=text) | Q(customer_email__icontains=text)
+            )
+        return qs
+
+    def detail_response(self, order):
+        return Response(OrderDetailSerializer(self.get_queryset().get(pk=order.pk)).data)
+
+    @action(detail=True, methods=["post"], url_path="status",
+            permission_classes=[require_perm("pedidos.change_order")])
+    def set_status(self, request, number=None):
+        """POST {status, note?}"""
+        order = self.get_object()
+        serializer = StatusChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            order = services.change_status(
+                order, serializer.validated_data["status"], by=request.user,
+                note=serializer.validated_data["note"],
+            )
+        except OrderError as e:
+            raise api_error(e)
+        return self.detail_response(order)
+
+    @action(detail=True, methods=["post"], url_path="mark-paid",
+            permission_classes=[require_perm("pedidos.change_order")])
+    def mark_paid(self, request, number=None):
+        order = self.get_object()
+        try:
+            order = services.mark_paid(order, by=request.user)
+        except OrderError as e:
+            raise api_error(e)
+        return self.detail_response(order)

@@ -1,0 +1,5 @@
+# Dependencias extra para producción (Docker). Para desarrollo basta requirements.txt.
+-r requirements.txt
+gunicorn>=22.0
+whitenoise>=6.7
+mysqlclient>=2.2

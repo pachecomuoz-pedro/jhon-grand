@@ -1,0 +1,22 @@
+import type { FontName } from "@/shared/config/store-config";
+
+/** Respuesta de GET /api/tienda/admin/config/ (campos del modelo, planos). */
+export interface StoreSettings {
+  name: string; slogan: string; description: string;
+  logo: string | null; favicon: string | null;
+  contact_email: string; contact_phone: string; whatsapp: string; address: string;
+  facebook_url: string; instagram_url: string; tiktok_url: string;
+  primary_color: string; secondary_color: string; background_color: string; text_color: string;
+  theme_mode: "light" | "dark"; font_family: FontName; button_radius: number; currency: "MXN" | "USD";
+  shipping_flat_rate: string; free_shipping_threshold: string | null; min_order_amount: string; low_stock_threshold: number;
+  enable_reviews: boolean; enable_coupons: boolean; enable_guest_checkout: boolean;
+  enable_abandoned_cart: boolean; abandoned_cart_hours: number;
+  enable_delivery: boolean; enable_pickup: boolean; maintenance_mode: boolean;
+}
+
+export interface AdminBanner {
+  id: number; title: string; subtitle: string;
+  image: string; mobile_image: string | null;
+  link_url: string; button_text: string; order: number; is_active: boolean;
+  starts_at: string | null; ends_at: string | null;
+}

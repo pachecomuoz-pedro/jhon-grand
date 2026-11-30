@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { getStoreConfig } from "@/shared/api/config";
+import { fontVariables } from "@/shared/theme/fonts";
+import { siteUrl } from "@/shared/seo/site";
+import { Providers } from "./providers";
+
+// La tienda se pinta con la configuración de ESTE momento (no la del build): una imagen sirve a todas las tiendas.
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await getStoreConfig();
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: { default: store.name, template: `%s | ${store.name}` },
+    description: store.description || store.slogan || undefined,
+    openGraph: { siteName: store.name, locale: "es_MX", type: "website" },
+    icons: store.favicon ? { icon: store.favicon } : undefined,
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const store = await getStoreConfig();
+  return (
+    <html lang="es-MX" className={fontVariables}>
+      <body>
+        <Providers theme={store.theme}>{children}</Providers>
+      </body>
+    </html>
+  );
+}

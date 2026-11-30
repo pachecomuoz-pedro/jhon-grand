@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#212121;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:24px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;">
+      <tr><td style="background:{{ primary }};padding:20px 24px;color:#ffffff;">
+        {% if logo_url %}<img src="{{ logo_url }}" alt="{{ store_name }}" height="36" style="display:block;max-width:160px;height:36px;object-fit:contain;">
+        {% else %}<span style="font-size:20px;font-weight:bold;">{{ store_name }}</span>{% endif %}
+      </td></tr>
+      <tr><td style="padding:28px 24px 8px 24px;">
+        <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;">{{ heading }}</h1>
+        {% for p in paragraphs %}<p style="margin:0 0 12px 0;font-size:15px;line-height:1.5;">{{ p }}</p>{% endfor %}
+      </td></tr>
+      {% if items %}
+      <tr><td style="padding:8px 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e5e5e5;">
+          {% for it in items %}
+          <tr>
+            <td style="padding:10px 0;border-bottom:1px solid #eeeeee;font-size:14px;">
+              {{ it.name }}{% if it.variant %}<br><span style="color:#757575;font-size:13px;">{{ it.variant }}</span>{% endif %}
+              <br><span style="color:#757575;font-size:13px;">{{ it.quantity }} × {{ it.unit_price }}</span>
+            </td>
+            <td align="right" style="padding:10px 0;border-bottom:1px solid #eeeeee;font-size:14px;white-space:nowrap;">{{ it.line_total }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;font-size:14px;">
+          <tr><td style="padding:3px 0;color:#757575;">Subtotal</td><td align="right">{{ subtotal }}</td></tr>
+          {% if discount %}<tr><td style="padding:3px 0;color:#2e7d32;">{{ discount.label }}</td><td align="right" style="color:#2e7d32;">{{ discount.amount }}</td></tr>{% endif %}
+          <tr><td style="padding:3px 0;color:#757575;">Envío</td><td align="right">{{ shipping }}</td></tr>
+          <tr><td style="padding:6px 0;font-weight:bold;font-size:16px;">Total</td><td align="right" style="font-weight:bold;font-size:16px;">{{ total }}</td></tr>
+        </table>
+      </td></tr>
+      {% endif %}
+      {% if details %}
+      <tr><td style="padding:8px 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fafafa;border-radius:8px;">
+          {% for label, value in details %}
+          <tr><td style="padding:8px 12px;font-size:13px;color:#757575;width:36%;vertical-align:top;">{{ label }}</td><td style="padding:8px 12px;font-size:14px;">{{ value }}</td></tr>
+          {% endfor %}
+        </table>
+      </td></tr>
+      {% endif %}
+      {% if cta_url %}
+      <tr><td align="center" style="padding:20px 24px 8px 24px;">
+        <a href="{{ cta_url }}" style="display:inline-block;background:{{ primary }};color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 28px;border-radius:8px;">{{ cta_label }}</a>
+      </td></tr>
+      {% endif %}
+      <tr><td style="padding:24px;font-size:12px;color:#9e9e9e;line-height:1.5;">
+        {{ store_name }}{% if contact %} · {{ contact }}{% endif %}<br>
+        Recibes este correo porque hiciste un pedido en nuestra tienda.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

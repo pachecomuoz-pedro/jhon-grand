@@ -1,0 +1,73 @@
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  parent: string | null; // slug del padre
+  description: string;
+  image: string | null;
+  order: number;
+}
+
+export type { Paginated } from "@/shared/api/types";
+
+export const PAGE_SIZE = 20;
+
+export interface PromoBadge {
+  id: number;
+  kind: "coupon" | "automatic" | "gift";
+  label: string;
+  /** null = aplica a todas las variantes; si no, ids de las que cubre. */
+  variant_ids: number[] | null;
+}
+
+export interface ProductListItem {
+  id: number;
+  name: string;
+  slug: string;
+  brand: string;
+  category: { id: number; name: string; slug: string };
+  image: string | null;
+  min_price: string;
+  max_price: string;
+  promo_min_price: string | null;
+  promo_max_price: string | null;
+  in_stock: boolean;
+  is_featured: boolean;
+  promotions: PromoBadge[];
+}
+
+export interface Variant {
+  id: number;
+  sku: string;
+  options: Record<string, string>;
+  price: string;
+  compare_at_price: string | null;
+  promo_price: string | null;
+  in_stock: boolean;
+}
+
+export interface ProductImage {
+  id: number;
+  image: string;
+  alt_text: string;
+  variant: number | null;
+}
+
+export interface ProductDetail extends ProductListItem {
+  description: string;
+  specs: Record<string, unknown> | unknown[] | null;
+  option_names: string[];
+  variants: Variant[];
+  images: ProductImage[];
+}
+
+/** Parámetros de listado que entiende GET /api/catalogo/products/. */
+export interface ProductQuery {
+  category?: string;
+  search?: string;
+  min_price?: string;
+  max_price?: string;
+  featured?: string;
+  ordering?: string;
+  page?: string;
+}

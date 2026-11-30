@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxis de los scripts
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: docker-compose válido
+        run: |
+          printf 'DB_NAME=t\nDB_USER=t\nDB_PASSWORD=t\nDB_ROOT_PASSWORD=t\nSECRET_KEY=t\nDOMAIN=x.localhost\nPUBLIC_URL=http://x.localhost\nCOOKIE_SECURE=False\nBACK_IMAGE=b\nFRONT_IMAGE=f\n' > .env
+          docker compose config -q
