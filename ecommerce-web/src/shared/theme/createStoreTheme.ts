@@ -11,12 +11,23 @@ const safe = (value: string, fallback: string) => (HEX.test(value) ? value : fal
  * Fábrica ÚNICA del tema. Entrada: bloque `theme` de la configuración de la tienda.
  * Salida: tema de MUI completo. Ningún componente usa colores sueltos: todo sale de aquí.
  */
-export function createStoreTheme(config: ThemeConfig): Theme {
-  const dark = config.mode === "dark";
-  const primary = safe(config.primary, "#FFB400");
-  const secondary = safe(config.secondary, "#F4511E");
-  const background = safe(config.background, dark ? "#14161B" : "#FFFFFF");
-  const text = safe(config.text, dark ? "#F2F3F5" : tokens.neutral[900]);
+export function createStoreTheme(config: ThemeConfig, surface?: "dark"): Theme {
+  const base = {
+    primary: safe(config.primary, "#FFB400"),
+    secondary: safe(config.secondary, "#F4511E"),
+    background: safe(config.background, config.mode === "dark" ? "#14161B" : "#FFFFFF"),
+    text: safe(config.text, config.mode === "dark" ? "#F2F3F5" : tokens.neutral[900]),
+  };
+  // Superficie oscura (encabezado y pie de marca): el texto de la marca pasa a ser el fondo y el acento (secundario)
+  // pasa a ser el color de las acciones, para que todo lo que hay adentro se lea sin reescribir cada componente.
+  const onDark = surface === "dark";
+  const dark = onDark || config.mode === "dark";
+  const primary = onDark ? base.secondary : base.primary;
+  const secondary = onDark ? base.primary : base.secondary;
+  const background = onDark ? base.text : base.background;
+  const text = onDark ? base.background : base.text;
+  const headingStack = fontStack(config.headingFont || config.fontFamily);
+  const serifHeadings = config.headingFont === "Cinzel";
   const { semantic, neutral, radius } = tokens;
   const buttonRadius = Math.min(Math.max(config.buttonRadius ?? 12, 0), 32);
 
@@ -35,7 +46,8 @@ export function createStoreTheme(config: ThemeConfig): Theme {
       warning: { main: semantic.warning },
       error: { main: semantic.error },
       info: { main: semantic.info },
-      promo: { main: semantic.promo },
+      // Ofertas y descuentos: siguen el acento de la marca (con el color base es casi el mismo morado de siempre).
+      promo: { main: base.secondary },
       background: {
         default: background,
         paper: dark ? lighten(background, 0.06) : "#FFFFFF",
@@ -46,16 +58,17 @@ export function createStoreTheme(config: ThemeConfig): Theme {
         secondary: dark ? alpha(text, 0.7) : neutral[700],
         disabled: dark ? alpha(text, 0.4) : neutral[500],
       },
-      divider: dark ? alpha("#FFFFFF", 0.12) : neutral[200],
+      divider: dark ? alpha("#FFFFFF", onDark ? 0.14 : 0.12) : neutral[200],
       // Tinte suave de la marca para fondos de chips, hovers, secciones destacadas.
       brandTint: dark ? alpha(primary, 0.18) : alpha(primary, 0.12),
     },
     typography: {
       fontFamily: fontStack(config.fontFamily),
-      h1: { fontWeight: 800, fontSize: "2.25rem", lineHeight: 1.15, letterSpacing: "-0.02em" },
-      h2: { fontWeight: 800, fontSize: "1.75rem", lineHeight: 1.2, letterSpacing: "-0.015em" },
-      h3: { fontWeight: 700, fontSize: "1.375rem", lineHeight: 1.25 },
-      h4: { fontWeight: 700, fontSize: "1.125rem", lineHeight: 1.3 },
+      // Titulares con su propia tipografía (Cinzel es mayúscula de estilo clásico: pide peso 700 y algo de espacio entre letras).
+      h1: { fontFamily: headingStack, fontWeight: serifHeadings ? 700 : 800, fontSize: "2.25rem", lineHeight: 1.15, letterSpacing: serifHeadings ? "0.02em" : "-0.02em" },
+      h2: { fontFamily: headingStack, fontWeight: serifHeadings ? 700 : 800, fontSize: "1.75rem", lineHeight: 1.2, letterSpacing: serifHeadings ? "0.02em" : "-0.015em" },
+      h3: { fontFamily: headingStack, fontWeight: 700, fontSize: "1.375rem", lineHeight: 1.25, letterSpacing: serifHeadings ? "0.02em" : undefined },
+      h4: { fontFamily: headingStack, fontWeight: 700, fontSize: "1.125rem", lineHeight: 1.3, letterSpacing: serifHeadings ? "0.015em" : undefined },
       h5: { fontWeight: 700, fontSize: "1rem" },
       h6: { fontWeight: 700, fontSize: "0.9375rem" },
       subtitle1: { fontWeight: 600 },
@@ -103,8 +116,8 @@ export function createStoreTheme(config: ThemeConfig): Theme {
         defaultProps: { elevation: 0, color: "inherit" },
         styleOverrides: {
           root: ({ theme }) => ({
-            backgroundColor: theme.palette.background.paper,
-            borderBottom: `1px solid ${theme.palette.divider}`,
+            backgroundColor: onDark ? theme.palette.background.default : theme.palette.background.paper,
+            borderBottom: onDark ? `2px solid ${theme.palette.primary.main}` : `1px solid ${theme.palette.divider}`,
           }),
         },
       },

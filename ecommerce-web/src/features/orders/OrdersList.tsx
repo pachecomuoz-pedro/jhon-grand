@@ -19,6 +19,7 @@ import { ordersApi } from "./api";
 import { FULFILLMENT_LABEL } from "./labels";
 import { StatusChip } from "./StatusChip";
 import type { OrderListItem } from "./types";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 const PAGE_SIZE = 20;
 
@@ -45,7 +46,7 @@ export function OrdersList({ currency }: { currency: string }) {
             <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" gap={1.5}>
               <Box>
                 <Stack direction="row" gap={1.5} alignItems="center">
-                  <Typography variant="h4">{o.number}</Typography>
+                  <Typography variant="h4" sx={{ fontFamily: MONO_STACK }}>{o.number}</Typography>
                   <StatusChip status={o.status} label={o.status_display} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

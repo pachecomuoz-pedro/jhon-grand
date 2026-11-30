@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import type { Category } from "@/features/catalog/types";
 import type { StoreConfig } from "@/shared/config/store-config";
+import { DarkSurface } from "@/shared/theme/DarkSurface";
 import { tokens } from "@/shared/theme/tokens";
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
@@ -41,13 +42,16 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
     { url: social.instagram, label: "Instagram", icon: <Instagram /> },
   ].filter((s) => s.url);
 
-  return (
-    <Box component="footer" sx={{ bgcolor: "background.subtle", borderTop: 1, borderColor: "divider", mt: 8 }}>
+  const dark = store.theme.headerStyle === "dark";
+  const logo = dark && store.logo_dark ? store.logo_dark : store.logo;
+  const wordmark = !!(dark && store.logo_dark);
+
+  const content = (
       <Container maxWidth={false} sx={{ maxWidth: `${tokens.containerMaxWidth}px !important`, py: 6 }}>
         <Box sx={{ display: "grid", gap: 4, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1.5fr 1fr 1fr 1fr" } }}>
           <Stack gap={1.5}>
-            {store.logo && <Box component="img" src={store.logo} alt={store.name} sx={{ height: 44, maxWidth: 160, objectFit: "contain", alignSelf: "flex-start" }} />}
-            <Typography variant="h3">{store.name}</Typography>
+            {logo && <Box component="img" src={logo} alt={store.name} sx={{ height: wordmark ? 56 : 44, maxWidth: wordmark ? 260 : 160, objectFit: "contain", alignSelf: "flex-start" }} />}
+            {!wordmark && <Typography variant="h3">{store.name}</Typography>}
             {(store.description || store.slogan) && (
               <Typography color="text.secondary" sx={{ fontSize: 14, maxWidth: 360 }}>
                 {store.description || store.slogan}
@@ -94,6 +98,18 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
           © {new Date().getFullYear()} {store.name}. Todos los derechos reservados.
         </Typography>
       </Container>
+  );
+
+  if (dark) {
+    return (
+      <DarkSurface theme={store.theme} component="footer" sx={{ borderTop: 3, borderColor: "primary.main", mt: 8 }}>
+        {content}
+      </DarkSurface>
+    );
+  }
+  return (
+    <Box component="footer" sx={{ bgcolor: "background.subtle", borderTop: 1, borderColor: "divider", mt: 8 }}>
+      {content}
     </Box>
   );
 }

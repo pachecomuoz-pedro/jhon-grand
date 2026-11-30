@@ -30,6 +30,7 @@ import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { adminOrdersApi } from "./api";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 const PAGE_SIZE = 20;
 const ALL = { value: "", label: "Todos" };
@@ -107,7 +108,7 @@ export function AdminOrdersList({ currency, initialStatus = "" }: { currency: st
                   {data.results.map((o) => (
                     <TableRow key={o.number} hover onClick={() => router.push(`/admin/pedidos/${o.number}`)} sx={{ cursor: "pointer" }}>
                       <TableCell>
-                        <Link href={`/admin/pedidos/${o.number}`} onClick={(e) => e.stopPropagation()} sx={{ fontWeight: 700 }}>{o.number}</Link>
+                        <Link href={`/admin/pedidos/${o.number}`} onClick={(e) => e.stopPropagation()} sx={{ fontFamily: MONO_STACK, fontWeight: 700 }}>{o.number}</Link>
                         <Typography variant="caption" color="text.secondary" display="block">{formatDate(o.created_at)}</Typography>
                       </TableCell>
                       <TableCell>

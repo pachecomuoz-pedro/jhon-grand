@@ -2,21 +2,23 @@ import type { StoreConfig, ThemeConfig } from "@/shared/config/store-config";
 import type { StoreSettings } from "./types";
 
 /** Borrador editable: lo mismo que el servidor, con números como texto y los archivos pendientes. */
-export interface Draft extends Omit<StoreSettings, "logo" | "favicon" | "button_radius" | "free_shipping_threshold"> {
+export interface Draft extends Omit<StoreSettings, "logo" | "logo_dark" | "favicon" | "button_radius" | "free_shipping_threshold"> {
   button_radius: number;
   free_shipping_threshold: string;
   logoFile: File | null;
   removeLogo: boolean;
+  logoDarkFile: File | null;
+  removeLogoDark: boolean;
   faviconFile: File | null;
   removeFavicon: boolean;
 }
 
 export const draftFrom = (s: StoreSettings): Draft => {
-  const { logo: _l, favicon: _f, ...rest } = s;
-  return { ...rest, free_shipping_threshold: s.free_shipping_threshold ?? "", logoFile: null, removeLogo: false, faviconFile: null, removeFavicon: false };
+  const { logo: _l, logo_dark: _ld, favicon: _f, ...rest } = s;
+  return { ...rest, free_shipping_threshold: s.free_shipping_threshold ?? "", logoFile: null, removeLogo: false, logoDarkFile: null, removeLogoDark: false, faviconFile: null, removeFavicon: false };
 };
 
-const FILE_KEYS = new Set(["logoFile", "faviconFile", "removeLogo", "removeFavicon"]);
+const FILE_KEYS = new Set(["logoFile", "faviconFile", "removeLogo", "removeFavicon", "logoDarkFile", "removeLogoDark", "brand_locked"]);
 
 export function toFormData(d: Draft): FormData {
   const form = new FormData();
@@ -26,6 +28,8 @@ export function toFormData(d: Draft): FormData {
   }
   if (d.logoFile) form.append("logo", d.logoFile);
   else if (d.removeLogo) form.append("remove_logo", "true");
+  if (d.logoDarkFile) form.append("logo_dark", d.logoDarkFile);
+  else if (d.removeLogoDark) form.append("remove_logo_dark", "true");
   if (d.faviconFile) form.append("favicon", d.faviconFile);
   else if (d.removeFavicon) form.append("remove_favicon", "true");
   return form;
@@ -33,14 +37,14 @@ export function toFormData(d: Draft): FormData {
 
 /** ¿Hay algo distinto de lo guardado? */
 export function isDirty(d: Draft, saved: Draft): boolean {
-  if (d.logoFile || d.faviconFile || d.removeLogo || d.removeFavicon) return true;
-  const strip = ({ logoFile: _a, faviconFile: _b, removeLogo: _c, removeFavicon: _d, ...rest }: Draft) => JSON.stringify(rest);
+  if (d.logoFile || d.faviconFile || d.logoDarkFile || d.removeLogo || d.removeFavicon || d.removeLogoDark) return true;
+  const strip = ({ logoFile: _a, faviconFile: _b, removeLogo: _c, removeFavicon: _d, logoDarkFile: _e, removeLogoDark: _g, ...rest }: Draft) => JSON.stringify(rest);
   return strip(d) !== strip(saved);
 }
 
 export const themeOf = (d: Draft): ThemeConfig => ({
   mode: d.theme_mode, primary: d.primary_color, secondary: d.secondary_color,
-  background: d.background_color, text: d.text_color, fontFamily: d.font_family, buttonRadius: d.button_radius,
+  background: d.background_color, text: d.text_color, fontFamily: d.font_family, headingFont: d.heading_font || d.font_family, headerStyle: d.header_style, buttonRadius: d.button_radius,
 });
 
 export const PRESETS: { name: string; primary: string; secondary: string; background: string; text: string; mode: "light" | "dark" }[] = [

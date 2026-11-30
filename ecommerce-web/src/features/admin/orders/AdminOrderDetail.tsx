@@ -28,6 +28,7 @@ import { OrderPayments } from "@/features/admin/payments/OrderPayments";
 import { adminOrdersApi } from "./api";
 import { PaymentChip } from "./AdminOrdersList";
 import { nextActions, type StatusAction } from "./flow";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 function Info({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -91,7 +92,7 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
         <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} gap={2}>
           <Box>
             <Stack direction="row" gap={1.5} alignItems="center" flexWrap="wrap">
-              <Typography variant="h2">{order.number}</Typography>
+              <Typography variant="h2" sx={{ fontFamily: MONO_STACK }}>{order.number}</Typography>
               <StatusChip status={order.status} label={order.status_display} />
               <PaymentChip status={order.payment_status} />
             </Stack>

@@ -23,6 +23,8 @@ import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Divider from "@mui/material/Divider";
 import Drawer from "@mui/material/Drawer";
+import { DarkSurface } from "@/shared/theme/DarkSurface";
+import type { ThemeConfig } from "@/shared/config/store-config";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -62,7 +64,7 @@ const NAV: NavItem[] = [
   { href: "/admin/configuracion", label: "Configuración", icon: <SettingsOutlined />, section: "settings" },
 ];
 
-export function AdminShell({ store, children }: { store: { name: string; logo: string | null }; children: ReactNode }) {
+export function AdminShell({ store, children }: { store: { name: string; logo: string | null; logoDark?: string | null; theme?: ThemeConfig }; children: ReactNode }) {
   const { user, status, isStaff, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -90,12 +92,14 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const title = items.find((i) => isActive(i.href))?.label ?? (pathname.startsWith("/admin/catalogo/productos") ? "Productos" : pathname.startsWith("/admin/avisos") ? "Mis avisos" : "Panel");
 
-  const drawer = (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+  const dark = store.theme?.headerStyle === "dark" && !!store.theme;
+  const sidebarLogo = dark && store.logoDark ? store.logoDark : store.logo;
+  const drawerBody = (
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: dark ? "background.default" : undefined }}>
       <Box sx={{ p: 2.5, display: "flex", alignItems: "center", gap: 1.5 }}>
-        {store.logo && <Box component="img" src={store.logo} alt="" sx={{ height: 36, maxWidth: 80, objectFit: "contain" }} />}
+        {sidebarLogo && <Box component="img" src={sidebarLogo} alt="" sx={{ height: 36, maxWidth: dark && store.logoDark ? 150 : 80, objectFit: "contain" }} />}
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" noWrap>{store.name}</Typography>
+          {!(dark && store.logoDark) && <Typography variant="h4" noWrap>{store.name}</Typography>}
           <Typography variant="caption" color="text.secondary">Panel de administración</Typography>
         </Box>
       </Box>
@@ -117,6 +121,7 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
       </List>
     </Box>
   );
+  const drawer = dark && store.theme ? <DarkSurface theme={store.theme} sx={{ height: "100%" }}>{drawerBody}</DarkSurface> : drawerBody;
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.subtle" }}>

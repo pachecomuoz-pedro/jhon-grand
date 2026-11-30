@@ -290,3 +290,8 @@ Haz el flujo anterior primero en tu computadora (`--local`), pruébalo, y luego 
 | No llegan los recordatorios de carrito abandonado | Falta el cron de `send_abandoned_carts`, el módulo está apagado, el cliente no aceptó promociones, o no ha pasado el tiempo de espera (`--dry-run` te dice cuántos hay por enviar) |
 | Los clientes no reciben correos de sus pedidos | Falta llenar `EMAIL_HOST` y las demás variables de correo en el `.env`; sin eso los correos solo se imprimen en los registros. Los avisos de la campana funcionan igual |
 | El certificado HTTPS no se emite | El DNS aún no apunta al servidor, o los puertos 80/443 están cerrados: `logs caddy` |
+
+
+## Marca del cliente
+
+Después de instalar: `./tienda.sh manage apply_brand jhon_grand --lock` (marca fija; sin `--lock` el dueño puede cambiar colores y tipografías desde Configuración).

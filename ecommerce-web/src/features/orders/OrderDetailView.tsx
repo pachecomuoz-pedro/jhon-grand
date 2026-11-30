@@ -20,6 +20,7 @@ import { ordersApi } from "./api";
 import { OrderInfoCard, OrderItemsCard, OrderTimeline } from "./OrderParts";
 import { StatusChip } from "./StatusChip";
 import type { OrderDetail } from "./types";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 export function OrderDetailView({ number, store }: { number: string; store: StoreConfig }) {
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -56,7 +57,7 @@ export function OrderDetailView({ number, store }: { number: string; store: Stor
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1.5}>
           <Box>
             <Stack direction="row" gap={1.5} alignItems="center">
-              <Typography variant="h2">{order.number}</Typography>
+              <Typography variant="h2" sx={{ fontFamily: MONO_STACK }}>{order.number}</Typography>
               <StatusChip status={order.status} label={order.status_display} />
             </Stack>
             <Typography color="text.secondary">{formatDate(order.created_at)}</Typography>

@@ -4,6 +4,8 @@ export interface StoreConfig {
   slogan: string;
   description: string;
   logo: string | null;
+  /** Logo para fondos oscuros (encabezado y pie oscuros). */
+  logo_dark: string | null;
   favicon: string | null;
   currency: "MXN" | "USD";
   contact: { email: string; phone: string; whatsapp: string; address: string };
@@ -34,11 +36,15 @@ export interface ThemeConfig {
   background: string;
   text: string;
   fontFamily: FontName;
+  /** Tipografía de titulares (si no hay, la misma que el texto). */
+  headingFont: FontName;
+  /** `dark`: encabezado y pie con el color del texto como fondo. */
+  headerStyle: "light" | "dark";
   buttonRadius: number;
 }
 
 export type FontName =
-  | "Roboto" | "Inter" | "Poppins" | "Montserrat" | "Open Sans" | "Lato" | "Nunito";
+  | "Roboto" | "Inter" | "Poppins" | "Montserrat" | "Open Sans" | "Lato" | "Nunito" | "Cinzel";
 
 export interface Banner {
   id: number;
@@ -56,6 +62,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   slogan: "",
   description: "",
   logo: null,
+  logo_dark: null,
   favicon: null,
   currency: "MXN",
   contact: { email: "", phone: "", whatsapp: "", address: "" },
@@ -67,6 +74,8 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
     background: "#FFFFFF",
     text: "#1F2430",
     fontFamily: "Inter",
+    headingFont: "Inter",
+    headerStyle: "light",
     buttonRadius: 12,
   },
   modules: {

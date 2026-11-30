@@ -23,6 +23,7 @@ import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { customersApi } from "./api";
 import { SEGMENT_CHIP, type CustomerAddress, type CustomerDetail as Detail } from "./types";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -132,7 +133,7 @@ export function CustomerDetail({ id, currency }: { id: number; currency: string 
               <TableBody>
                 {c.orders.map((o) => (
                   <TableRow key={o.number} hover>
-                    <TableCell><Link href={`/admin/pedidos/${o.number}`} underline="hover" sx={{ fontWeight: 700 }}>{o.number}</Link></TableCell>
+                    <TableCell><Link href={`/admin/pedidos/${o.number}`} underline="hover" sx={{ fontFamily: MONO_STACK, fontWeight: 700 }}>{o.number}</Link></TableCell>
                     <TableCell>{formatDate(o.created_at)}</TableCell>
                     <TableCell><Chip size="small" label={o.status_label} color={o.status === "cancelled" ? "error" : o.status === "delivered" ? "success" : "default"} variant="outlined" /></TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700 }}>{formatMoney(o.total, currency)}</TableCell>

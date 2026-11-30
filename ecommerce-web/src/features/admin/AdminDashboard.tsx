@@ -24,6 +24,7 @@ import { formatMoney } from "@/shared/lib/money";
 import { adminOrdersApi } from "./orders/api";
 import { SalesOverview } from "./stats/SalesOverview";
 import { can } from "./permissions";
+import { MONO_STACK } from "@/shared/theme/fontStack";
 
 // Los estados que requieren atención del personal, en orden de flujo.
 const WATCH = ["pending", "confirmed", "preparing", "ready", "shipped"] as const;
@@ -85,7 +86,7 @@ export function AdminDashboard({ currency }: { currency: string }) {
                 <TableBody>
                   {latest.map((o) => (
                     <TableRow key={o.number} hover onClick={() => router.push(`/admin/pedidos/${o.number}`)} sx={{ cursor: "pointer" }}>
-                      <TableCell sx={{ fontWeight: 700 }}>{o.number}</TableCell>
+                      <TableCell sx={{ fontFamily: MONO_STACK, fontWeight: 700 }}>{o.number}</TableCell>
                       <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>{o.customer_name}</TableCell>
                       <TableCell sx={{ display: { xs: "none", md: "table-cell" } }} >{formatDate(o.created_at)}</TableCell>
                       <TableCell><StatusChip status={o.status} label={o.status_display} /></TableCell>

@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: { default: "Administración", templat
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const store = await getStoreConfig();
-  return <AdminShell store={{ name: store.name, logo: store.logo }}>{children}</AdminShell>;
+  return <AdminShell store={{ name: store.name, logo: store.logo, logoDark: store.logo_dark, theme: store.theme }}>{children}</AdminShell>;
 }

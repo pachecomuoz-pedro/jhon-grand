@@ -23,7 +23,7 @@ import { draftFrom, isDirty, PRESETS, toFormData, type Draft } from "./form";
 import { StorePreview } from "./StorePreview";
 import type { AdminBanner } from "./types";
 
-const FONTS = ["Roboto", "Inter", "Poppins", "Montserrat", "Open Sans", "Lato", "Nunito"] as const;
+const FONTS = ["Roboto", "Cinzel", "Inter", "Poppins", "Montserrat", "Open Sans", "Lato", "Nunito"] as const;
 const TABS = ["Identidad", "Colores y estilo", "Contacto", "Envío y pedidos", "Módulos", "Banners"] as const;
 
 function ImageField({ label, hint, file, current, removed, onFile, onRemove }: {
@@ -83,13 +83,14 @@ export function SettingsEditor() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [ok, setOk] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [serverLogoDark, setServerLogoDark] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([settingsApi.get(), settingsApi.banners()])
       .then(([s, b]) => {
         const d = draftFrom(s);
-        setSaved(d); setDraft(d); setServerLogo(s.logo); setServerFavicon(s.favicon); setBanners(b);
+        setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon); setBanners(b);
       })
       .catch((e) => setLoadError(errorLines(e).join(" ")));
   }, []);
@@ -125,7 +126,7 @@ export function SettingsEditor() {
     try {
       const s = await settingsApi.update(toFormData(draft));
       const d = draftFrom(s);
-      setSaved(d); setDraft(d); setServerLogo(s.logo); setServerFavicon(s.favicon);
+      setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon);
       setOk(true);
     } catch (e) {
       setErrors(fieldErrors(e));
@@ -162,6 +163,8 @@ export function SettingsEditor() {
               {text("description", "Descripción (pie de página)", { multiline: true, minRows: 3 })}
               <ImageField label="Logo" hint="PNG o SVG con fondo transparente. Máx. 2 MB." file={draft.logoFile} current={serverLogo} removed={draft.removeLogo}
                 onFile={(f) => set({ logoFile: f, removeLogo: false })} onRemove={() => set({ logoFile: null, removeLogo: true })} />
+              <ImageField label="Logo para fondo oscuro" hint="Versión horizontal clara para el encabezado oscuro. Máx. 2 MB." file={draft.logoDarkFile} current={serverLogoDark} removed={draft.removeLogoDark}
+                onFile={(f) => set({ logoDarkFile: f, removeLogoDark: false })} onRemove={() => set({ logoDarkFile: null, removeLogoDark: true })} />
               <ImageField label="Ícono de la pestaña" hint="Imagen cuadrada, ideal 64×64. Máx. 1 MB." file={draft.faviconFile} current={serverFavicon} removed={draft.removeFavicon}
                 onFile={(f) => set({ faviconFile: f, removeFavicon: false })} onRemove={() => set({ faviconFile: null, removeFavicon: true })} />
               <TextField select label="Moneda" value={draft.currency} onChange={(e) => set({ currency: e.target.value as Draft["currency"] })}>
@@ -173,6 +176,8 @@ export function SettingsEditor() {
 
           {tab === 1 && (
             <Panel>
+              {draft.brand_locked && <Alert severity="info">La identidad visual (colores, tipografías, modo, estilo del encabezado y botones) está fija por la marca de esta tienda. El contenido sigue siendo editable.</Alert>}
+              <Box component="fieldset" disabled={draft.brand_locked} sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: "grid", gap: 3, opacity: draft.brand_locked ? 0.55 : 1 }}>
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Paletas listas</Typography>
                 <Stack direction="row" gap={1} flexWrap="wrap">
@@ -196,9 +201,19 @@ export function SettingsEditor() {
                   {FONTS.map((f) => <MenuItem key={f} value={f}>{f}</MenuItem>)}
                 </TextField>
               </Stack>
+              <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
+                <TextField select label="Tipografía de títulos" value={draft.heading_font} onChange={(e) => set({ heading_font: e.target.value as Draft["heading_font"] })} fullWidth>
+                  <MenuItem value="">Igual que el texto</MenuItem>
+                  {FONTS.map((f) => <MenuItem key={f} value={f}>{f}</MenuItem>)}
+                </TextField>
+                <TextField select label="Encabezado y pie" value={draft.header_style} onChange={(e) => set({ header_style: e.target.value as Draft["header_style"] })} fullWidth>
+                  <MenuItem value="light">Claro</MenuItem><MenuItem value="dark">Oscuro</MenuItem>
+                </TextField>
+              </Stack>
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Redondez de botones: {draft.button_radius}px</Typography>
                 <Slider value={draft.button_radius} min={0} max={32} step={1} onChange={(_, v) => set({ button_radius: v as number })} aria-label="Redondez de botones" />
+              </Box>
               </Box>
             </Panel>
           )}
