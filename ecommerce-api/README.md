@@ -227,6 +227,7 @@ Reglas de negocio que conviene recordar:
 |---|---|
 | `python manage.py create_roles` | Crea/actualiza roles y permisos |
 | `python manage.py setup_store --admin-email x@y.com --reset-password` | Crea el administrador y la config inicial (lo usa `instalar` en Docker; lee `ADMIN_PASSWORD` del entorno) |
+| `python manage.py apply_brand jhon_grand --lock` | Aplica una marca fija (colores, tipografías, logos, favicon, encabezado). Con `--lock` el dueño ya no edita la identidad visual desde el panel; `--unlock` la libera. `setup_store --brand jhon_grand --lock-brand` lo hace en la instalación |
 | `python manage.py expire_card_orders --minutes 60` | Cancela pedidos con tarjeta sin pagar |
 | `python manage.py send_abandoned_carts [--dry-run]` | Envía el recordatorio de carrito abandonado (módulo en Configuración; solo a quien aceptó promociones, una vez por abandono, carritos de hasta 14 días). Programar con cron cada 30 min |
 | `python manage.py prune_notifications` | Borra avisos leídos de más de 90 días y no leídos de más de un año (`--read-days`, `--unread-days`) |
@@ -253,3 +254,8 @@ Las pruebas de pagos usan un Stripe falso en memoria: no necesitan red ni llaves
 
 No se despliega a mano: usa `ecommerce_deploy` (Docker + Caddy + MariaDB). Ahí `instalar` genera el `.env` con claves aleatorias, y las llaves de Stripe se agregan después editando ese `.env`.
 Detalles de seguridad pendientes antes de abrir al público: mover el JWT a cookies `httpOnly` y usar un caché compartido (Redis) para los límites de intentos si hay varios procesos.
+
+
+## Marcas (white-label por cliente)
+
+Cada cliente tiene una marca fija en `apps/tienda/brands.py` (`PRESETS`) con sus logos en `apps/tienda/brands/<marca>/` (`logo.png` positivo, `logo_dark.png` horizontal para fondo oscuro, `favicon.png`). Con el candado (`brand_locked`) el API ignora cambios a colores, tipografías, modo, estilo de encabezado y redondez; nombre, textos, contacto, banners y demás contenido siguen editables. Para otro cliente: agregar un preset y su carpeta de imágenes.

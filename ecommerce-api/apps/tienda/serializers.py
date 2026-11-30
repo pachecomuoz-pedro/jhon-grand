@@ -43,6 +43,7 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
 
     logo = serializers.SerializerMethodField()
     favicon = serializers.SerializerMethodField()
+    logo_dark = serializers.SerializerMethodField()
     contact = serializers.SerializerMethodField()
     social = serializers.SerializerMethodField()
     theme = serializers.SerializerMethodField()
@@ -57,6 +58,7 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "slogan",
             "description",
             "logo",
+            "logo_dark",
             "favicon",
             "currency",
             "contact",
@@ -72,6 +74,9 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
 
     def get_logo(self, obj):
         return _file_url(self._request(), obj.logo)
+
+    def get_logo_dark(self, obj):
+        return _file_url(self._request(), obj.logo_dark)
 
     def get_favicon(self, obj):
         return _file_url(self._request(), obj.favicon)
@@ -99,6 +104,8 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "background": obj.background_color,
             "text": obj.text_color,
             "fontFamily": obj.font_family,
+            "headingFont": obj.heading_font or obj.font_family,
+            "headerStyle": obj.header_style,
             "buttonRadius": obj.button_radius,
         }
 
@@ -138,6 +145,13 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
 # --------------------------------------------------------------------------- #
 
 
+# Lo que fija la marca cuando está bloqueada.
+THEME_FIELDS = (
+    "primary_color", "secondary_color", "background_color", "text_color", "theme_mode",
+    "font_family", "heading_font", "header_style", "button_radius",
+)
+
+
 class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
     """Configuración completa para el panel. Los archivos viajan como multipart.
 
@@ -146,15 +160,17 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
 
     remove_logo = serializers.BooleanField(write_only=True, required=False, default=False)
     remove_favicon = serializers.BooleanField(write_only=True, required=False, default=False)
+    remove_logo_dark = serializers.BooleanField(write_only=True, required=False, default=False)
+    brand_locked = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = ConfiguracionTienda
         fields = (
-            "name", "slogan", "description", "logo", "favicon", "remove_logo", "remove_favicon",
+            "name", "slogan", "description", "logo", "logo_dark", "favicon", "remove_logo", "remove_logo_dark", "remove_favicon",
             "contact_email", "contact_phone", "whatsapp", "address",
             "facebook_url", "instagram_url", "tiktok_url",
             "primary_color", "secondary_color", "background_color", "text_color",
-            "theme_mode", "font_family", "button_radius", "currency",
+            "theme_mode", "font_family", "heading_font", "header_style", "button_radius", "brand_locked", "currency",
             "shipping_flat_rate", "free_shipping_threshold", "min_order_amount", "low_stock_threshold",
             "enable_reviews", "enable_coupons", "enable_guest_checkout", "enable_abandoned_cart", "abandoned_cart_hours",
             "enable_delivery", "enable_pickup", "maintenance_mode",
@@ -171,7 +187,10 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
         return attrs
 
     def update(self, instance, validated_data):
-        for flag, field in (("remove_logo", "logo"), ("remove_favicon", "favicon")):
+        if instance.brand_locked:  # la marca la define quien instala la tienda, no el dueño
+            for name in THEME_FIELDS:
+                validated_data.pop(name, None)
+        for flag, field in (("remove_logo", "logo"), ("remove_logo_dark", "logo_dark"), ("remove_favicon", "favicon")):
             if validated_data.pop(flag, False) and field not in validated_data:
                 getattr(instance, field).delete(save=False)
                 setattr(instance, field, "")

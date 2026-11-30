@@ -172,7 +172,7 @@ class ConfigApiTests(TestCase):
         self.assertEqual(
             set(data),
             {
-                "name", "slogan", "description", "logo", "favicon", "currency",
+                "name", "slogan", "description", "logo", "logo_dark", "favicon", "currency",
                 "contact", "social", "theme", "modules", "checkout", "banners",
             },
         )
@@ -180,7 +180,7 @@ class ConfigApiTests(TestCase):
             set(data["theme"]),
             {
                 "mode", "primary", "secondary", "background", "text",
-                "fontFamily", "buttonRadius",
+                "fontFamily", "headingFont", "headerStyle", "buttonRadius",
             },
         )
         self.assertEqual(

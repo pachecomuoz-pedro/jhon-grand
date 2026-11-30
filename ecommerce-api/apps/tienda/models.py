@@ -31,6 +31,11 @@ class ConfiguracionTienda(TimeStampedModel):
         OPEN_SANS = "Open Sans", "Open Sans"
         LATO = "Lato", "Lato"
         NUNITO = "Nunito", "Nunito"
+        CINZEL = "Cinzel", "Cinzel"
+
+    class EstiloEncabezado(models.TextChoices):
+        CLARO = "light", "Claro"
+        OSCURO = "dark", "Oscuro (usa el color del texto como fondo)"
 
     class Modo(models.TextChoices):
         CLARO = "light", "Claro"
@@ -52,6 +57,13 @@ class ConfiguracionTienda(TimeStampedModel):
         blank=True,
         validators=[MaxFileSize(2)],
         help_text="PNG o SVG con fondo transparente. Máximo 2 MB.",
+    )
+    logo_dark = models.ImageField(
+        "logo para fondos oscuros",
+        upload_to="tienda/logo/",
+        blank=True,
+        validators=[MaxFileSize(2)],
+        help_text="Se usa en el encabezado y el pie cuando son oscuros. Si falta, se usa el logo normal.",
     )
     favicon = models.ImageField(
         "ícono de la pestaña (favicon)",
@@ -92,6 +104,17 @@ class ConfiguracionTienda(TimeStampedModel):
     )
     font_family = models.CharField(
         "tipografía", max_length=30, choices=Fuente.choices, default=Fuente.ROBOTO
+    )
+    heading_font = models.CharField(
+        "tipografía de titulares", max_length=30, choices=Fuente.choices, blank=True,
+        help_text="Vacío = la misma que el texto.",
+    )
+    header_style = models.CharField(
+        "encabezado y pie", max_length=5, choices=EstiloEncabezado.choices, default=EstiloEncabezado.CLARO,
+    )
+    brand_locked = models.BooleanField(
+        "marca bloqueada", default=False,
+        help_text="El dueño ya no puede cambiar colores, tipografías ni estilo desde el panel; solo se cambian aquí.",
     )
     button_radius = models.PositiveSmallIntegerField(
         "redondez de botones (px)",

@@ -17,6 +17,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--name", help="Nombre de la tienda.")
+        parser.add_argument("--brand", help="Preset de marca a aplicar (ver apps/tienda/brands.py), p. ej. jhon_grand.")
+        parser.add_argument("--lock-brand", action="store_true", help="Con --brand: bloquea el aspecto para el dueño.")
         parser.add_argument("--admin-email")
         parser.add_argument("--admin-password")
         parser.add_argument(
@@ -32,6 +34,14 @@ class Command(BaseCommand):
             config.name = opts["name"].strip()
             config.save()
             self.stdout.write(f"Tienda: {config.name}")
+
+        if opts["brand"]:
+            from apps.tienda.brands import PRESETS, apply_brand
+
+            if opts["brand"] not in PRESETS:
+                raise CommandError(f"Marca desconocida: {opts['brand']}. Disponibles: {', '.join(sorted(PRESETS))}")
+            apply_brand(ConfiguracionTienda.load(), opts["brand"], True if opts["lock_brand"] else None)
+            self.stdout.write(f"Marca aplicada: {opts['brand']}")
 
         email = (opts["admin_email"] or "").strip().lower()
         if not email:

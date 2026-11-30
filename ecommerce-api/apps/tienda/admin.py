@@ -23,7 +23,7 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
     form = ConfiguracionTiendaForm
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
-        ("Identidad", {"fields": ("name", "slogan", "description", "logo", "favicon")}),
+        ("Identidad", {"fields": ("name", "slogan", "description", "logo", "logo_dark", "favicon")}),
         ("Contacto", {"fields": ("contact_email", "contact_phone", "whatsapp", "address")}),
         ("Redes sociales", {"fields": ("facebook_url", "instagram_url", "tiktok_url")}),
         (
@@ -36,7 +36,10 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
                     "text_color",
                     "theme_mode",
                     "font_family",
+                    "heading_font",
+                    "header_style",
                     "button_radius",
+                    "brand_locked",
                 )
             },
         ),
