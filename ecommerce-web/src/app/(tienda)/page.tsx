@@ -1,15 +1,16 @@
 import Container from "@mui/material/Container";
 import { BannerCarousel } from "@/features/catalog/components/BannerCarousel";
-import { CategoryChips } from "@/features/catalog/components/CategoryChips";
+import { CategoryMenu } from "@/features/catalog/components/CategoryMenu";
 import { ProductRow } from "@/features/catalog/components/ProductRow";
-import { getProducts, getRootCategories } from "@/features/catalog/server";
+import { getCategories, getProducts, getRootCategories } from "@/features/catalog/server";
 import { Benefits } from "@/features/store-shell/Benefits";
 import { getStoreConfig } from "@/shared/api/config";
 
 export default async function Home() {
-  const [store, categories, featured, newest] = await Promise.all([
+  const [store, categories, allCategories, featured, newest] = await Promise.all([
     getStoreConfig(),
     getRootCategories(),
+    getCategories(),
     getProducts({ featured: "1" }),
     getProducts({ ordering: "newest" }),
   ]);
@@ -19,7 +20,7 @@ export default async function Home() {
       <Benefits store={store} />
       {categories.length > 0 && (
         <Container disableGutters sx={{ mt: { xs: 3, md: 5 } }}>
-          <CategoryChips categories={categories} />
+          <CategoryMenu roots={categories} all={allCategories} />
         </Container>
       )}
       <ProductRow title="Destacados" href="/productos?featured=1" products={featured.results.slice(0, 12)} currency={store.currency} />

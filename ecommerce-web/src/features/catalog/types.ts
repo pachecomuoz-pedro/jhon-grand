@@ -5,6 +5,7 @@ export interface Category {
   parent: string | null; // slug del padre
   description: string;
   image: string | null;
+  image_active: string | null;
   order: number;
 }
 

@@ -5,6 +5,7 @@ export interface AdminCategory {
   parent: number | null;
   description: string;
   image: string | null;
+  image_active: string | null;
   order: number;
   is_active: boolean;
 }

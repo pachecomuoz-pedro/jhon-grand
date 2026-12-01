@@ -82,6 +82,10 @@ class Category(TimeStampedModel):
     image = models.ImageField(
         "imagen", upload_to="catalogo/categorias/", blank=True, validators=[MaxFileSize(3)]
     )
+    image_active = models.ImageField(
+        "imagen (seleccionada)", upload_to="catalogo/categorias/", blank=True, validators=[MaxFileSize(3)],
+        help_text="Opcional. Se muestra cuando la categoría está seleccionada (por ejemplo, la versión en dorado sobre fondo oscuro).",
+    )
     order = models.PositiveSmallIntegerField("orden", default=0)
     is_active = models.BooleanField("activa", default=True)
 

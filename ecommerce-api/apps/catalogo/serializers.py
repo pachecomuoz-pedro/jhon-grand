@@ -48,13 +48,17 @@ def user_of(serializer):
 class CategoryPublicSerializer(serializers.ModelSerializer):
     parent = serializers.SlugRelatedField(slug_field="slug", read_only=True)
     image = serializers.SerializerMethodField()
+    image_active = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
-        fields = ("id", "name", "slug", "parent", "description", "image", "order")
+        fields = ("id", "name", "slug", "parent", "description", "image", "image_active", "order")
 
     def get_image(self, obj):
         return file_url(self.context.get("request"), obj.image)
+
+    def get_image_active(self, obj):
+        return file_url(self.context.get("request"), obj.image_active)
 
 
 class CategoryRefSerializer(serializers.ModelSerializer):
@@ -174,7 +178,7 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = (
-            "id", "name", "slug", "parent", "description", "image",
+            "id", "name", "slug", "parent", "description", "image", "image_active",
             "order", "is_active", "created_at", "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")

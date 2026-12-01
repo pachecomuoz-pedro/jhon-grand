@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CategoryChips } from "@/features/catalog/components/CategoryChips";
+import { CategoryPills } from "@/features/catalog/components/CategoryPills";
 import { ProductListing } from "@/features/catalog/components/ProductListing";
 import { getCategory, getSubcategories, queryFromParams } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
@@ -34,7 +34,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       subtitle={category.description}
       query={{ ...query, category: slug }}
       currency={store.currency}
-      above={<CategoryChips categories={children} />}
+      above={<CategoryPills categories={children} />}
     />
   );
 }

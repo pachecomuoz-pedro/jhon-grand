@@ -628,3 +628,16 @@ class SetOptionsTests(TestCase):
 
     def test_requires_catalog_write_permission(self):
         self.assertEqual(self.call(self.orders, self.payload()).status_code, 403)
+
+
+class CategoryActiveImageTests(TestCase):
+    def test_public_api_exposes_both_images(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        png = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+               b"\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7\x9a\x9e\x9c\x00\x00\x00\x00IEND\xaeB`\x82")
+        cat = make_category("Cardiología")
+        cat.image_active.save("a.png", SimpleUploadedFile("a.png", png, content_type="image/png"))
+        data = self.client.get("/api/catalogo/categories/", {"parent": "root"}).json()
+        self.assertTrue(data[0]["image_active"].endswith(".png"))
+        self.assertIsNone(data[0]["image"])

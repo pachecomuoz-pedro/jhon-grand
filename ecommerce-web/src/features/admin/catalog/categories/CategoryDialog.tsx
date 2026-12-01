@@ -31,6 +31,8 @@ export function CategoryDialog({ open, category, categories, labels, onClose, on
   const [form, setForm] = useState({ name: "", parent: "" as number | "", description: "", order: "0", is_active: true });
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [imageActive, setImageActive] = useState<File | null>(null);
+  const [previewActive, setPreviewActive] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,9 @@ export function CategoryDialog({ open, category, categories, labels, onClose, on
     setErrors({});
     setProblems([]);
     setImage(null);
+    setImageActive(null);
     setPreview(category?.image ?? null);
+    setPreviewActive(category?.image_active ?? null);
     setForm(category
       ? { name: category.name, parent: category.parent ?? "", description: category.description, order: String(category.order), is_active: category.is_active }
       : { name: "", parent: "", description: "", order: "0", is_active: true });
@@ -53,6 +57,13 @@ export function CategoryDialog({ open, category, categories, labels, onClose, on
     return () => URL.revokeObjectURL(url);
   }, [image]);
 
+  useEffect(() => {
+    if (!imageActive) return;
+    const url = URL.createObjectURL(imageActive);
+    setPreviewActive(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageActive]);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -60,8 +71,8 @@ export function CategoryDialog({ open, category, categories, labels, onClose, on
     setProblems([]);
     const data = { name: form.name.trim(), parent: form.parent === "" ? null : form.parent, description: form.description.trim(), order: Number(form.order) || 0, is_active: form.is_active };
     try {
-      if (category) await catalogApi.updateCategory(category.id, data, image);
-      else await catalogApi.createCategory(data, image);
+      if (category) await catalogApi.updateCategory(category.id, data, image, imageActive);
+      else await catalogApi.createCategory(data, image, imageActive);
       onSaved();
       onClose();
     } catch (err) {
@@ -90,14 +101,26 @@ export function CategoryDialog({ open, category, categories, labels, onClose, on
               <TextField label="Orden" type="number" value={form.order} onChange={(e) => setForm((f) => ({ ...f, order: e.target.value }))} sx={{ width: 120 }} slotProps={{ htmlInput: { min: 0 } }} helperText="Menor = primero" />
               <FormControlLabel control={<Switch checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} />} label="Activa (visible en la tienda)" />
             </Stack>
-            <Stack direction="row" gap={2} alignItems="center">
-              <Avatar src={preview ?? undefined} variant="rounded" sx={{ width: 64, height: 64 }}>{form.name.charAt(0).toUpperCase()}</Avatar>
-              <Stack>
-                <Button component="label" variant="outlined" color="inherit" size="small">
-                  {preview ? "Cambiar imagen" : "Subir imagen"}
-                  <input hidden type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
-                </Button>
-                <Typography variant="caption" color={errors.image ? "error" : "text.secondary"}>{errors.image ?? "Opcional. Máximo 3 MB."}</Typography>
+            <Stack direction={{ xs: "column", sm: "row" }} gap={3}>
+              <Stack direction="row" gap={2} alignItems="center">
+                <Avatar src={preview ?? undefined} sx={{ width: 64, height: 64 }}>{form.name.charAt(0).toUpperCase()}</Avatar>
+                <Stack>
+                  <Button component="label" variant="outlined" color="inherit" size="small">
+                    {preview ? "Cambiar imagen" : "Subir imagen"}
+                    <input hidden type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
+                  </Button>
+                  <Typography variant="caption" color={errors.image ? "error" : "text.secondary"}>{errors.image ?? "Normal. Máx. 3 MB."}</Typography>
+                </Stack>
+              </Stack>
+              <Stack direction="row" gap={2} alignItems="center">
+                <Avatar src={previewActive ?? undefined} sx={{ width: 64, height: 64, bgcolor: "primary.main", color: "primary.contrastText" }}>{form.name.charAt(0).toUpperCase()}</Avatar>
+                <Stack>
+                  <Button component="label" variant="outlined" color="inherit" size="small">
+                    {previewActive ? "Cambiar seleccionada" : "Subir seleccionada"}
+                    <input hidden type="file" accept="image/*" onChange={(e) => setImageActive(e.target.files?.[0] ?? null)} />
+                  </Button>
+                  <Typography variant="caption" color={errors.image_active ? "error" : "text.secondary"}>{errors.image_active ?? "Al seleccionarla. Opcional."}</Typography>
+                </Stack>
               </Stack>
             </Stack>
           </Stack>

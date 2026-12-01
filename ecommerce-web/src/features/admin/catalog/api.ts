@@ -21,21 +21,22 @@ export interface CategoryInput {
 }
 
 /** Con imagen nueva va como formulario (multipart); sin ella, como JSON. */
-function categoryBody(data: Partial<CategoryInput>, image?: File | null): FormData | Partial<CategoryInput> {
-  if (!image) return data;
+function categoryBody(data: Partial<CategoryInput>, image?: File | null, imageActive?: File | null): FormData | Partial<CategoryInput> {
+  if (!image && !imageActive) return data;
   const form = new FormData();
   for (const [k, v] of Object.entries(data)) form.append(k, v === null ? "" : String(v));
-  form.append("image", image);
+  if (image) form.append("image", image);
+  if (imageActive) form.append("image_active", imageActive);
   return form;
 }
 
 export const catalogApi = {
   // Categorías
   categories: () => fetchAll<AdminCategory>(`${BASE}/categories/`),
-  createCategory: (data: CategoryInput, image?: File | null) =>
-    api<AdminCategory>(`${BASE}/categories/`, { method: "POST", body: categoryBody(data, image) }),
-  updateCategory: (id: number, data: Partial<CategoryInput>, image?: File | null) =>
-    api<AdminCategory>(`${BASE}/categories/${id}/`, { method: "PATCH", body: categoryBody(data, image) }),
+  createCategory: (data: CategoryInput, image?: File | null, imageActive?: File | null) =>
+    api<AdminCategory>(`${BASE}/categories/`, { method: "POST", body: categoryBody(data, image, imageActive) }),
+  updateCategory: (id: number, data: Partial<CategoryInput>, image?: File | null, imageActive?: File | null) =>
+    api<AdminCategory>(`${BASE}/categories/${id}/`, { method: "PATCH", body: categoryBody(data, image, imageActive) }),
   deleteCategory: (id: number) => api<void>(`${BASE}/categories/${id}/`, { method: "DELETE" }),
 
   // Productos
