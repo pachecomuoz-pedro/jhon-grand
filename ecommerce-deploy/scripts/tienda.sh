@@ -52,17 +52,33 @@ cmd_instalar() {
   docker image inspect "$BACK_IMAGE" >/dev/null 2>&1 && docker image inspect "$FRONT_IMAGE" >/dev/null 2>&1 || cmd_construir
 
   local scheme=https cookie=True site="$domain"
+  local public_url="https://$domain:8085"
+
   if [ "$mode" = "--local" ]; then
-    # Solo los nombres que terminan en ".localhost" apuntan solos a tu propia máquina.
-    [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost (por ejemplo demo.localhost); '$domain' no existe en internet y el navegador no lo abriría."
-    scheme=http; cookie=False; site="http://$domain"
+      [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost."
+      scheme=http
+      cookie=False
+      site="http://$domain"
+      public_url="http://$domain"
+
+  elif [ "$mode" = "--ip" ]; then
+      [[ "$domain" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Debes proporcionar una IP IPv4 válida."
+      scheme=http
+      cookie=False
+      site=":80"
+      public_url="http://$domain:8085"
   fi
+    if [ "$mode" = "--local" ]; then
+      # Solo los nombres que terminan en ".localhost" apuntan solos a tu propia máquina.
+      [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost (por ejemplo demo.localhost); '$domain' no existe en internet y el navegador no lo abriría."
+      scheme=http; cookie=False; site="http://$domain"
+    fi
 
   ( umask 077
     cat > .env <<ENV
 # Tienda: $name   (secretos: no lo compartas ni lo subas a git)
 DOMAIN=$domain
-PUBLIC_URL=$scheme://$domain
+PUBLIC_URL=$public_url
 COOKIE_SECURE=$cookie
 SECRET_KEY=$(secret 32)
 DB_NAME=tienda
@@ -123,8 +139,8 @@ CADDY
   local pass; pass="$(secret 9)"
   dc exec -T -e ADMIN_PASSWORD="$pass" backend python manage.py setup_store --name "$name" --admin-email "$email"
 
-  c_ok "Tienda lista: $scheme://$domain"
-  echo "  Panel:         $scheme://$domain/admin"
+  c_ok "Tienda lista: $public_url"
+  echo "  Panel:         $public_url/admin"
   echo "  Administrador: $email"
   echo "  Contraseña:    $pass   (guárdala ahora; no se vuelve a mostrar. Para cambiarla: admin $email)"
   if [ "$mode" = "--local" ]; then
