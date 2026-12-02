@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CategoryPill } from "@/features/catalog/components/CategoryPill";
 import { CategoryPills } from "@/features/catalog/components/CategoryPills";
 import { ProductListing } from "@/features/catalog/components/ProductListing";
 import { getCategory, getSubcategories, queryFromParams } from "@/features/catalog/server";
@@ -31,6 +32,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   return (
     <ProductListing
       title={category.name}
+      heading={<CategoryPill category={category} active static />}
       subtitle={category.description}
       query={{ ...query, category: slug }}
       currency={store.currency}

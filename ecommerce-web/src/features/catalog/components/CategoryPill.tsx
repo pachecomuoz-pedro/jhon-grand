@@ -15,15 +15,18 @@ interface Props {
   href?: string;
   onClick?: () => void;
   expanded?: boolean;
+  /** Solo muestra la píldora (sin enlace ni clic), p. ej. como encabezado de la página. */
+  static?: boolean;
 }
 
 /** Píldora de categoría con imagen redonda; al seleccionarla cambia de fondo y de imagen. */
-export function CategoryPill({ category, active = false, chevron = false, href, onClick, expanded }: Props) {
+export function CategoryPill({ category, active = false, chevron = false, href, onClick, expanded, static: isStatic = false }: Props) {
   const { name, image, image_active } = category;
   const hasImage = !!(image || image_active);
   return (
     <ButtonBase
-      {...(href ? { component: "a" as const, href } : {})}
+      {...(href ? { component: "a" as const, href } : isStatic ? { component: "div" as const, tabIndex: -1, role: "presentation" } : {})}
+      disableRipple={isStatic}
       onClick={onClick}
       aria-expanded={chevron ? !!expanded : undefined}
       aria-current={active && href ? "page" : undefined}
@@ -34,13 +37,13 @@ export function CategoryPill({ category, active = false, chevron = false, href, 
         bgcolor: active ? undefined : "background.paper",
         background: active ? `linear-gradient(135deg, ${alpha(t.palette.primary.light, 1)} 0%, ${t.palette.primary.main} 55%, ${t.palette.primary.dark} 100%)` : undefined,
         color: active ? "primary.contrastText" : "text.primary",
-        fontWeight: 600, fontSize: 15, lineHeight: 1.2,
+        pointerEvents: isStatic ? "none" : undefined, fontWeight: 600, fontSize: 15, lineHeight: 1.2,
         boxShadow: active
           ? `0 0 0 2px ${t.palette.secondary.light}, 0 0 22px ${alpha(t.palette.secondary.main, 0.48)}, 0 10px 24px ${alpha(t.palette.primary.main, 0.22)}`
           : `0 6px 18px ${alpha("#0D0E13", 0.06)}, 0 1px 3px ${alpha("#0D0E13", 0.05)}`,
         transform: active ? "translateY(-1px)" : "none",
         transition: "transform .2s ease, box-shadow .25s ease, background-color .25s ease, border-color .25s ease, color .25s ease",
-        "&:hover": active ? undefined : { transform: "translateY(-2px)", borderColor: alpha(t.palette.secondary.main, 0.55), boxShadow: `0 10px 24px ${alpha(t.palette.primary.main, 0.12)}` },
+        "&:hover": active || isStatic ? undefined : { transform: "translateY(-2px)", borderColor: alpha(t.palette.secondary.main, 0.55), boxShadow: `0 10px 24px ${alpha(t.palette.primary.main, 0.12)}` },
         "&.Mui-focusVisible": { boxShadow: `0 0 0 3px ${alpha(t.palette.secondary.main, 0.55)}` },
       })}
     >

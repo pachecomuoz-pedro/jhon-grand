@@ -100,7 +100,7 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
         {sidebarLogo && <Box component="img" src={sidebarLogo} alt="" sx={{ height: 36, maxWidth: dark && store.logoDark ? 150 : 80, objectFit: "contain" }} />}
         <Box sx={{ minWidth: 0 }}>
           {!(dark && store.logoDark) && <Typography variant="h4" noWrap>{store.name}</Typography>}
-          {/* <Typography variant="caption" color="text.secondary">Panel de administración</Typography> */}
+          <Typography variant="caption" color="text.secondary">Panel de administración</Typography>
         </Box>
       </Box>
       <Divider />

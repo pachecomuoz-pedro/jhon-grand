@@ -287,6 +287,7 @@ Haz el flujo anterior primero en tu computadora (`--local`), pruébalo, y luego 
 |---|---|
 | `Permission denied` al ejecutar `./scripts/tienda.sh` | El script perdió el permiso de ejecución (pasa al descomprimir un zip o copiar desde Windows): `chmod +x scripts/tienda.sh` |
 | `bad interpreter: /usr/bin/env bash^M` o `$'\r': command not found` | El script tiene finales de línea de Windows (CRLF): `sed -i 's/\r$//' scripts/tienda.sh` |
+| Error 500 al subir imágenes (`Permission denied: '/app/media/...'` en `logs backend`) | La carpeta `media` quedó con dueño `root` (p. ej. se creó a mano como root). El backend corre como usuario `app`: `docker compose -p tienda exec -u root backend chown -R app:app /app/media` |
 | `Access denied for user 'tienda'` al instalar | Quedó un volumen de un intento anterior con otras contraseñas: `docker compose -p tienda down -v` y vuelve a `instalar` |
 | `demo.localhost` no abre | Con `--local` el dominio debe terminar en `.localhost` (no `demolocalhost`) |
 | La tienda funciona pero «Tarjeta» no aparece | Faltan `STRIPE_SECRET_KEY` o `STRIPE_PUBLISHABLE_KEY` en `.env`, o no ejecutaste `iniciar`; la config se cachea hasta 60 s |

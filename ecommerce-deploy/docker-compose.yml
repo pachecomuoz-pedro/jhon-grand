@@ -1,6 +1,6 @@
 # Una tienda completa en un solo servidor: base de datos, backend, frontend y Caddy (HTTPS).
 # Todo se controla con ./scripts/tienda.sh; los valores salen del archivo .env que crea "instalar".
-name: jhon
+name: tienda
 
 services:
   db:
@@ -81,6 +81,9 @@ services:
       - frontend
     ports:
       - "8085:80"
+      # - "80:80"
+      # - "443:443"
+      # - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data      # aquí se guardan los certificados: no los borres
