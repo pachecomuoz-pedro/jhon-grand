@@ -1,6 +1,6 @@
 # Una tienda completa en un solo servidor: base de datos, backend, frontend y Caddy (HTTPS).
 # Todo se controla con ./scripts/tienda.sh; los valores salen del archivo .env que crea "instalar".
-name: tienda
+name: jhon
 
 services:
   db:
