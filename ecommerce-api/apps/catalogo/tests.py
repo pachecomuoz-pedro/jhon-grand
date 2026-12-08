@@ -669,3 +669,43 @@ class ActiveSubstanceTests(TestCase):
     def test_detail_exposes_substance_normalized(self):
         data = self.client.get(f"/api/catalogo/products/{self.b.slug}/").json()
         self.assertEqual(data["active_substance"], "diosmina")
+
+
+class FuzzySearchTests(TestCase):
+    def setUp(self):
+        from . import search
+
+        search.invalidate()
+        cat = make_category("Medicamentos")
+        for name, sub in [("Aspirina 500 mg", "Ácido acetilsalicílico"), ("Paracetamol 1 g", "Paracetamol"), ("Ibuprofeno", "Ibuprofeno")]:
+            make_variant(make_product(name, category=cat, active_substance=sub))
+
+    def names(self, text, path="/api/catalogo/products/"):
+        key = "search" if path.endswith("products/") else "q"
+        data = self.client.get(path, {key: text}).json()
+        results = data["results"] if isinstance(data, dict) else data
+        return [r["name"] for r in results]
+
+    def test_typo_in_search(self):
+        self.assertEqual(self.names("aspiiir"), ["Aspirina 500 mg"])
+        self.assertEqual(self.names("paracetamoll"), ["Paracetamol 1 g"])
+
+    def test_accents_and_case(self):
+        self.assertEqual(self.names("ACIDO acetilsalicilico"), ["Aspirina 500 mg"])
+
+    def test_nonsense_returns_nothing(self):
+        self.assertEqual(self.names("zzzzzzzz"), [])
+
+    def test_suggest_prefix_and_typo(self):
+        url = "/api/catalogo/products/suggest/"
+        self.assertEqual(self.names("aspir", url), ["Aspirina 500 mg"])
+        self.assertEqual(self.names("ibuprofen", url), ["Ibuprofeno"])
+        self.assertEqual(self.names("ibuprfeno", url), ["Ibuprofeno"])
+        self.assertEqual(self.names("a", url), [])
+
+    def test_suggest_ignores_inactive(self):
+        from . import search
+
+        Product.objects.filter(name__startswith="Aspirina").update(is_active=False)
+        search.invalidate()
+        self.assertEqual(self.names("aspirina", "/api/catalogo/products/suggest/"), [])

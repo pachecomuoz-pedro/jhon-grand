@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
-from django.db.models import Max, Min, ProtectedError, Prefetch, Q
+from django.db.models import Case, IntegerField, Max, Min, ProtectedError, Prefetch, Q, Value, When
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ParseError
@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from apps.core.permissions import ModelPermissions, require_perm
 
+from . import search as fuzzy
 from .models import Category, Product, ProductImage, ProductVariant, StockMovement
 from .serializers import (
     CategoryPublicSerializer,
@@ -91,8 +92,16 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
         if slug := params.get("category"):
             category = Category.objects.filter(slug=slug, is_active=True).first()
             qs = qs.filter(category_id__in=category.descendant_ids()) if category else qs.none()
+        fuzzy_order = None
         if text := params.get("search"):
-            qs = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text) | Q(active_substance__icontains=text))
+            exact = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text) | Q(active_substance__icontains=text))
+            if exact.exists():
+                qs = exact
+            else:
+                # Sin coincidencia literal: lo más parecido (errores de tecleo, acentos).
+                ranked = [e["id"] for e in fuzzy.rank(text)]
+                qs = qs.filter(id__in=ranked)
+                fuzzy_order = Case(*[When(id=pk, then=Value(i)) for i, pk in enumerate(ranked)], default=Value(len(ranked)), output_field=IntegerField())
         if (low := _decimal_param(self.request, "min_price")) is not None:
             qs = qs.filter(min_price__gte=low)
         if (high := _decimal_param(self.request, "max_price")) is not None:
@@ -103,7 +112,31 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(active_substance__iexact=base).exclude(slug=related) if base else qs.none()
         if params.get("featured") in ("1", "true"):
             qs = qs.filter(is_featured=True)
+        if fuzzy_order is not None and not params.get("ordering"):
+            return qs.annotate(_rank=fuzzy_order).order_by("_rank", "id")
         return qs.order_by(self.ORDERINGS.get(params.get("ordering"), "name"), "id")
+
+    @action(detail=False, url_path="suggest")
+    def suggest(self, request):
+        """GET /products/suggest/?q=aspir → hasta 8 productos para el texto predictivo del buscador."""
+        text = request.query_params.get("q", "").strip()[:60]
+        if len(text) < 2:
+            return Response([])
+        top = fuzzy.rank(text, limit=8)
+        by_id = {e["id"]: e for e in top}
+        products = self.get_queryset().filter(id__in=by_id)
+        data = ProductListSerializer(products, many=True, context=self.get_serializer_context()).data
+        rows = [
+            {
+                "name": d["name"], "slug": d["slug"], "image": d["image"], "brand": d["brand"],
+                "substance": by_id[d["id"]]["substance"], "price": d["promo_min_price"] or d["min_price"],
+            }
+            for d in data
+        ]
+        order = {e["id"]: i for i, e in enumerate(top)}
+        id_of = {d["slug"]: d["id"] for d in data}
+        rows.sort(key=lambda r: order[id_of[r["slug"]]])
+        return Response(rows)
 
 
 # --------------------------------------------------------------------------- #

@@ -1,41 +1,119 @@
 "use client";
 
 import SearchIcon from "@mui/icons-material/Search";
+import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { api } from "@/shared/api/http";
+
+interface Suggestion {
+  name: string;
+  slug: string;
+  image: string | null;
+  brand: string;
+  substance: string;
+}
+
+/** Opción final fija: lleva a todos los resultados de lo escrito. */
+const ALL = "__all__";
+type Option = Suggestion | { slug: typeof ALL; name: string };
 
 export function SearchBox() {
   const router = useRouter();
   const [text, setText] = useState("");
+  const [items, setItems] = useState<Suggestion[]>([]);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  // Texto predictivo: pide sugerencias 200 ms después de dejar de escribir y descarta respuestas viejas.
+  useEffect(() => {
     const q = text.trim();
+    if (q.length < 2) {
+      setItems([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      api<Suggestion[]>("/api/catalogo/products/suggest/", { query: { q }, auth: false, signal: ctrl.signal })
+        .then(setItems)
+        .catch(() => undefined);
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [text]);
+
+  const goSearch = (value: string) => {
+    const q = value.trim();
     if (q) router.push(`/buscar?q=${encodeURIComponent(q)}`);
-  }
+  };
+
+  const q = text.trim();
+  const options: Option[] = q.length >= 2 ? [...items, { slug: ALL, name: q }] : [];
 
   return (
-    <Box component="form" role="search" onSubmit={submit} sx={{ width: "100%" }}>
-      <TextField
+    <Box role="search" sx={{ width: "100%" }}>
+      <Autocomplete<Option, false, false, true>
+        freeSolo
         fullWidth
         size="small"
-        placeholder="Buscar productos"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        slotProps={{
-          htmlInput: { "aria-label": "Buscar productos" },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: 999, bgcolor: "background.subtle", "& fieldset": { border: "none" } },
-          },
+        options={options}
+        filterOptions={(x) => x}
+        inputValue={text}
+        onInputChange={(_, v, reason) => reason !== "reset" && setText(v)}
+        getOptionLabel={(o) => (typeof o === "string" ? o : o.slug === ALL ? text : o.name)}
+        isOptionEqualToValue={(a, b) => a.slug === b.slug}
+        onChange={(_, value) => {
+          if (!value) return;
+          if (typeof value === "string") goSearch(value);
+          else if (value.slug === ALL) goSearch(text);
+          else router.push(`/producto/${value.slug}`);
         }}
+        renderOption={(props, o) => {
+          const { key, ...rest } = props as typeof props & { key: string };
+          if (o.slug === ALL) {
+            return (
+              <Box component="li" key={key} {...rest} sx={{ gap: 1, fontWeight: 600 }}>
+                <SearchIcon fontSize="small" /> Ver todos los resultados para «{o.name}»
+              </Box>
+            );
+          }
+          const s = o as Suggestion;
+          const detail = [s.brand, s.substance].filter(Boolean).join(" · ");
+          return (
+            <Box component="li" key={key} {...rest} sx={{ gap: 1.5 }}>
+              <Box sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", flex: "0 0 auto", bgcolor: "background.subtle", display: "grid", placeItems: "center" }}>
+                {s.image ? <Box component="img" src={s.image} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <SearchIcon fontSize="small" color="disabled" />}
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{s.name}</Typography>
+                {detail && <Typography variant="caption" color="text.secondary" noWrap component="div">{detail}</Typography>}
+              </Box>
+            </Box>
+          );
+        }}
+        noOptionsText=""
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            placeholder="Buscar productos"
+            slotProps={{
+              htmlInput: { ...params.inputProps, "aria-label": "Buscar productos" },
+              input: {
+                ...params.InputProps,
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+                sx: { borderRadius: 999, bgcolor: "background.subtle", "& fieldset": { border: "none" } },
+              },
+            }}
+          />
+        )}
       />
     </Box>
   );

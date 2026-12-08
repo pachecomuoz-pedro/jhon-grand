@@ -188,7 +188,7 @@ Todo cuelga de `/api/`. Autenticación: `Authorization: Bearer <access>` (JWT). 
 
 **Público**
 - `GET /api/tienda/config/` — nombre, tema, módulos, envío y `checkout.card` (`enabled`, `publishableKey`)
-- `GET /api/catalogo/categories/`, `GET /api/catalogo/products/` (`?category= ?search= ?min_price= ?max_price= ?featured=1 ?ordering= ?page=`), `GET /api/catalogo/products/<slug>/`
+- `GET /api/catalogo/categories/`, `GET /api/catalogo/products/` (`?category= ?search= ?min_price= ?max_price= ?featured=1 ?ordering= ?page=`), `GET /api/catalogo/products/suggest/?q=` (texto predictivo: hasta 8 sugerencias, tolera acentos y errores de tecleo; si `?search=` no encuentra coincidencia literal devuelve lo más parecido), `GET /api/catalogo/products/<slug>/`
 
 **Cuenta (`/api/auth/`)**: `login/`, `register/`, `refresh/`, `logout/`, `me/`, `password/change/`, `password-reset/`, `password-reset/confirm/`, `google/`, `addresses/`.
 
