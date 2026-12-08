@@ -10,6 +10,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import Snackbar from "@mui/material/Snackbar";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -130,6 +131,11 @@ export function ProductView({ product, currency }: { product: ProductDetail; cur
           <Box>
             {product.brand && <Typography variant="body2" color="text.secondary">{product.brand}</Typography>}
             <Typography variant="h1" sx={{ fontSize: { xs: "1.75rem", md: "2.25rem" } }}>{product.name}</Typography>
+            {product.active_substance && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Sustancia activa: <Link href={`/buscar?q=${encodeURIComponent(product.active_substance)}`} color="inherit" sx={{ fontWeight: 600 }}>{product.active_substance}</Link>
+              </Typography>
+            )}
           </Box>
 
           {price ? (

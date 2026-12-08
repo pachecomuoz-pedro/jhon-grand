@@ -55,6 +55,7 @@ export interface ProductImage {
 }
 
 export interface ProductDetail extends ProductListItem {
+  active_substance: string;
   description: string;
   specs: Record<string, unknown> | unknown[] | null;
   option_names: string[];
@@ -69,6 +70,7 @@ export interface ProductQuery {
   min_price?: string;
   max_price?: string;
   featured?: string;
+  related_to?: string;
   ordering?: string;
   page?: string;
 }

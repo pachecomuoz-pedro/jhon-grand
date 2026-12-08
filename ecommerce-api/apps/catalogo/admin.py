@@ -52,7 +52,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "brand", "is_active", "is_featured")
     list_filter = ("is_active", "is_featured", "category")
     list_editable = ("is_active", "is_featured")
-    search_fields = ("name", "brand", "variants__sku")
+    search_fields = ("name", "brand", "active_substance", "variants__sku")
     form = ProductAdminForm
     inlines = (ProductVariantInline, ProductImageInline)
 

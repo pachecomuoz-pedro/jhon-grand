@@ -641,3 +641,31 @@ class CategoryActiveImageTests(TestCase):
         data = self.client.get("/api/catalogo/categories/", {"parent": "root"}).json()
         self.assertTrue(data[0]["image_active"].endswith(".png"))
         self.assertIsNone(data[0]["image"])
+
+
+class ActiveSubstanceTests(TestCase):
+    def setUp(self):
+        self.cat = make_category("Medicamentos")
+        self.a = make_product("Mevedim", category=self.cat, active_substance="Diosmina")
+        self.b = make_product("Daflon", category=self.cat, active_substance="  diosmina ")
+        self.c = make_product("Otro", category=self.cat, active_substance="Paracetamol")
+        self.d = make_product("Sin sustancia", category=self.cat)
+        for prod in (self.a, self.b, self.c, self.d):
+            make_variant(prod)
+
+    def names(self, **params):
+        data = self.client.get("/api/catalogo/products/", params).json()
+        return sorted(p["name"] for p in data["results"])
+
+    def test_search_finds_by_active_substance(self):
+        self.assertEqual(self.names(search="diosm"), ["Daflon", "Mevedim"])
+
+    def test_related_same_substance_excluding_itself(self):
+        self.assertEqual(self.names(related_to=self.a.slug), ["Daflon"])
+
+    def test_related_empty_without_substance(self):
+        self.assertEqual(self.names(related_to=self.d.slug), [])
+
+    def test_detail_exposes_substance_normalized(self):
+        data = self.client.get(f"/api/catalogo/products/{self.b.slug}/").json()
+        self.assertEqual(data["active_substance"], "diosmina")

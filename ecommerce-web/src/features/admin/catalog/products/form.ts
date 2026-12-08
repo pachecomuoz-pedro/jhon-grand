@@ -23,6 +23,7 @@ export interface ProductForm {
   name: string;
   category: number | "";
   brand: string;
+  activeSubstance: string;
   description: string;
   isActive: boolean;
   isFeatured: boolean;
@@ -49,13 +50,13 @@ export function rowFromVariant(v: AdminVariant): VariantRow {
 }
 
 export const emptyForm = (): ProductForm => ({
-  name: "", category: "", brand: "", description: "", isActive: true, isFeatured: false,
+  name: "", category: "", brand: "", activeSubstance: "", description: "", isActive: true, isFeatured: false,
   optionNames: [], rows: [newRow([])], specs: [],
 });
 
 export function fromProduct(p: AdminProduct): ProductForm {
   return {
-    name: p.name, category: p.category, brand: p.brand, description: p.description, isActive: p.is_active, isFeatured: p.is_featured,
+    name: p.name, category: p.category, brand: p.brand, activeSubstance: p.active_substance ?? "", description: p.description, isActive: p.is_active, isFeatured: p.is_featured,
     optionNames: [...p.option_names], rows: p.variants.map(rowFromVariant),
     specs: Object.entries(p.specs ?? {}).map(([name, value]) => ({ key: newKey(), name, value: String(value) })),
   };
@@ -67,7 +68,7 @@ export function productFields(f: ProductForm) {
   const specs: Record<string, string> = {};
   for (const s of f.specs) if (s.name.trim()) specs[s.name.trim()] = s.value.trim();
   return {
-    name: f.name.trim(), category: f.category, brand: f.brand.trim(), description: f.description.trim(), specs,
+    name: f.name.trim(), category: f.category, brand: f.brand.trim(), active_substance: f.activeSubstance.trim(), description: f.description.trim(), specs,
     is_active: f.isActive, is_featured: f.isFeatured,
   };
 }

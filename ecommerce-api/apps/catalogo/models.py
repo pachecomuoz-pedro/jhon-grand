@@ -141,6 +141,10 @@ class Product(TimeStampedModel):
         Category, on_delete=models.PROTECT, related_name="products", verbose_name="categoría"
     )
     brand = models.CharField("marca", max_length=100, blank=True)
+    active_substance = models.CharField(
+        "sustancia activa", max_length=200, blank=True, db_index=True,
+        help_text="Opcional. Los productos con la misma sustancia activa se muestran como relacionados y se encuentran al buscarla.",
+    )
     description = models.TextField("descripción", blank=True)
     specs = models.JSONField(
         "especificaciones", default=dict, blank=True,
@@ -163,6 +167,7 @@ class Product(TimeStampedModel):
         return self.name
 
     def save(self, *args, **kwargs):
+        self.active_substance = " ".join(self.active_substance.split())
         if not self.slug:
             self.slug = unique_slug(Product, self.name, self.pk)
         super().save(*args, **kwargs)

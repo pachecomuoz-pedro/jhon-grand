@@ -5,7 +5,8 @@ import Typography from "@mui/material/Typography";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductView } from "@/features/catalog/components/ProductView";
-import { getProduct } from "@/features/catalog/server";
+import { ProductRow } from "@/features/catalog/components/ProductRow";
+import { getProduct, getProducts } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,7 +25,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const [store, product] = await Promise.all([getStoreConfig(), getProduct(slug)]);
+  const [store, product, related] = await Promise.all([
+    getStoreConfig(),
+    getProduct(slug),
+    getProducts({ related_to: slug }),
+  ]);
   if (!product) notFound();
   const low = product.promo_min_price ?? product.min_price;
   const high = product.promo_max_price ?? product.max_price;
@@ -51,6 +56,12 @@ export default async function ProductPage({ params }: Props) {
         <Typography color="text.primary" noWrap sx={{ maxWidth: 240 }}>{product.name}</Typography>
       </Breadcrumbs>
       <ProductView product={product} currency={store.currency} />
+      <ProductRow
+        title="Productos relacionados"
+        href={`/buscar?q=${encodeURIComponent(product.active_substance)}`}
+        products={related.results.slice(0, 12)}
+        currency={store.currency}
+      />
     </Container>
   );
 }

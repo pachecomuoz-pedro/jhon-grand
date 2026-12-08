@@ -209,6 +209,7 @@ export function ProductEditor({ productId }: { productId?: number }) {
             </TextField>
             <TextField label="Marca (opcional)" value={form.brand} onChange={(e) => patch({ brand: e.target.value })} fullWidth />
           </Stack>
+          <TextField label="Sustancia activa (opcional)" value={form.activeSubstance} onChange={(e) => patch({ activeSubstance: e.target.value })} helperText="Los productos con la misma sustancia activa aparecen como relacionados y se encuentran al buscarla." />
           <TextField label="Descripción" value={form.description} onChange={(e) => patch({ description: e.target.value })} multiline minRows={4} />
           <Stack direction="row" gap={3} flexWrap="wrap">
             <FormControlLabel control={<Switch checked={form.isActive} onChange={(e) => patch({ isActive: e.target.checked })} />} label="Activo (visible en la tienda)" />

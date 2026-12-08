@@ -38,6 +38,7 @@ export interface AdminProduct {
   slug: string;
   category: number;
   brand: string;
+  active_substance: string;
   description: string;
   specs: Record<string, unknown>;
   option_names: string[];

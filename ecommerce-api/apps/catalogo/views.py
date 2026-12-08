@@ -92,11 +92,15 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
             category = Category.objects.filter(slug=slug, is_active=True).first()
             qs = qs.filter(category_id__in=category.descendant_ids()) if category else qs.none()
         if text := params.get("search"):
-            qs = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text))
+            qs = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text) | Q(active_substance__icontains=text))
         if (low := _decimal_param(self.request, "min_price")) is not None:
             qs = qs.filter(min_price__gte=low)
         if (high := _decimal_param(self.request, "max_price")) is not None:
             qs = qs.filter(min_price__lte=high)
+        if related := params.get("related_to"):
+            # Mismos principios activos que el producto indicado (sin incluirlo a él).
+            base = Product.objects.filter(slug=related).values_list("active_substance", flat=True).first()
+            qs = qs.filter(active_substance__iexact=base).exclude(slug=related) if base else qs.none()
         if params.get("featured") in ("1", "true"):
             qs = qs.filter(is_featured=True)
         return qs.order_by(self.ORDERINGS.get(params.get("ordering"), "name"), "id")
@@ -135,7 +139,9 @@ class ProductStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         qs = super().get_queryset()
         params = self.request.query_params
         if text := params.get("search"):
-            qs = qs.filter(Q(name__icontains=text) | Q(variants__sku__icontains=text)).distinct()
+            qs = qs.filter(
+                Q(name__icontains=text) | Q(active_substance__icontains=text) | Q(variants__sku__icontains=text)
+            ).distinct()
         if category := params.get("category"):
             qs = qs.filter(category_id=category)
         if params.get("is_active") in ("true", "false"):

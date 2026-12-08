@@ -165,7 +165,7 @@ class ProductDetailSerializer(ProductListSerializer):
 
     class Meta(ProductListSerializer.Meta):
         fields = ProductListSerializer.Meta.fields + (
-            "description", "specs", "option_names", "variants", "images",
+            "active_substance", "description", "specs", "option_names", "variants", "images",
         )
 
 
@@ -276,7 +276,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            "id", "name", "slug", "category", "brand", "description", "specs",
+            "id", "name", "slug", "category", "brand", "active_substance", "description", "specs",
             "option_names", "is_active", "is_featured", "variants", "images",
             "created_at", "updated_at",
         )
