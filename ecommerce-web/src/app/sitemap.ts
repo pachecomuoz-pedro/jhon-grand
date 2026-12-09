@@ -9,7 +9,10 @@ const MAX_PAGES = 100; // tope de seguridad: 100 páginas × 20 productos
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const entries: MetadataRoute.Sitemap = [{ url: `${base}/`, changeFrequency: "daily", priority: 1 }];
+  const entries: MetadataRoute.Sitemap = [
+    { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/tienda`, changeFrequency: "daily", priority: 0.9 },
+  ];
 
   for (const c of await getCategories()) {
     entries.push({ url: `${base}/categoria/${c.slug}`, changeFrequency: "weekly", priority: 0.7 });

@@ -33,7 +33,7 @@ export function OrderConfirmation({ number, store }: { number: string; store: St
       .catch((e) => setError(e instanceof ApiError && e.status === 404 ? "No encontramos este pedido." : errorMessage(e)));
   }, [status, number, router]);
 
-  if (error) return <Alert severity="error" action={<Button href="/" color="inherit">Ir al inicio</Button>}>{error}</Alert>;
+  if (error) return <Alert severity="error" action={<Button href="/tienda" color="inherit">Ir al inicio</Button>}>{error}</Alert>;
   if (!order) return <Stack gap={2}><Skeleton variant="rounded" height={140} /><Skeleton variant="rounded" height={260} /></Stack>;
 
   return (

@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "apps.pagos",
     "apps.notificaciones",
     "apps.promociones",
+    "apps.landing",
 ]
 
 MIDDLEWARE = [

@@ -198,6 +198,8 @@ Todo cuelga de `/api/`. Autenticación: `Authorization: Bearer <access>` (JWT). 
 - Notificaciones: `GET notificaciones/` (`?unread=1`), `GET notificaciones/unread-count/`, `POST notificaciones/<id>/read/`, `POST notificaciones/read-all/`, `DELETE notificaciones/<id>/`
 - Tarjetas y pagos: `GET/POST pagos/cards/`, `POST pagos/cards/setup-intent/`, `DELETE pagos/cards/<id>/`, `POST pagos/cards/<id>/default/`, `POST pagos/orders/<número>/pay/`, `POST pagos/orders/<número>/confirm/`, `GET pagos/payments/`
 
+**Landing (`/api/landing/`)**: `GET /` público (secciones visibles, ordenadas, con medios resueltos). Panel (staff): `GET admin/` (esquema + secciones), `PUT admin/sections/<key>/` (`enabled`, `data`), `DELETE admin/sections/<key>/` (restaurar), `PUT admin/order/` (`keys`), `POST admin/assets/` (multipart `file`: imagen ≤5 MB o video MP4/WebM ≤50 MB). El esquema de campos está en `apps/landing/schema.py`.
+
 **Webhook**: `POST /api/pagos/webhook/` (lo llama Stripe; verifica la firma).
 
 **Personal** (según permisos del rol)
@@ -227,6 +229,7 @@ Reglas de negocio que conviene recordar:
 |---|---|
 | `python manage.py create_roles` | Crea/actualiza roles y permisos |
 | `python manage.py setup_store --admin-email x@y.com --reset-password` | Crea el administrador y la config inicial (lo usa `instalar` en Docker; lee `ADMIN_PASSWORD` del entorno) |
+| `python manage.py apply_brand jhon_grand --landing` | Siembra el contenido de la landing (secciones aún no editadas); `--reset-landing` sobrescribe todo |
 | `python manage.py apply_brand jhon_grand --lock` | Aplica una marca fija (colores, tipografías, logos, favicon, encabezado). Con `--lock` el dueño ya no edita la identidad visual desde el panel; `--unlock` la libera. `setup_store --brand jhon_grand --lock-brand` lo hace en la instalación |
 | `python manage.py expire_card_orders --minutes 60` | Cancela pedidos con tarjeta sin pagar |
 | `python manage.py send_abandoned_carts [--dry-run]` | Envía el recordatorio de carrito abandonado (módulo en Configuración; solo a quien aceptó promociones, una vez por abandono, carritos de hasta 14 días). Programar con cron cada 30 min |

@@ -332,6 +332,16 @@ Guarda la contraseña de administrador que imprime (se muestra una sola vez).
 
 Pone logos, favicon, colores (índigo y dorado), tipografías (Cinzel y Montserrat) y encabezado oscuro. Con `--lock` el dueño ya no puede cambiar la identidad visual desde Configuración; textos, contacto, banners y productos siguen editables. No hace falta reconstruir. Para liberar la marca: `manage apply_brand jhon_grand --unlock`.
 
+### Página de inicio (landing) y tienda en `/tienda`
+
+La raíz del sitio (`/`) es ahora la página de inicio y la tienda vive en `/tienda`. Para cargar los textos de Jhon Grand (solo las secciones que aún no se han editado):
+
+```bash
+./scripts/tienda.sh manage apply_brand jhon_grand --lock --landing
+```
+
+`--reset-landing` sobrescribe también lo ya editado. El contenido se edita en el panel: **Página de inicio** (textos, imágenes, videos, mostrar/ocultar y orden de secciones). Límites: imágenes 5 MB (JPG/PNG/WebP/GIF) y videos 50 MB (MP4/WebM) o enlace de YouTube/Vimeo. Caddy acepta hasta 60 MB solo en la subida de la landing; si ya tienes instalada la tienda, actualiza el `Caddyfile` (ver `Caddyfile` del repo) y reinicia con `./scripts/tienda.sh actualizar`.
+
 ### 4. Completar desde el panel (`/admin`)
 
 Teléfono, WhatsApp, correo, dirección y redes (Configuración), banners, categorías y productos con sus fotos.

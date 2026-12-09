@@ -87,7 +87,7 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
   }, [status]);
 
   if (!modules.delivery && !modules.pickup) {
-    return <EmptyState title="Compras no disponibles" text="Esta tienda aún no tiene formas de entrega activas." actionHref="/" actionLabel="Ir al inicio" />;
+    return <EmptyState title="Compras no disponibles" text="Esta tienda aún no tiene formas de entrega activas." actionHref="/tienda" actionLabel="Ir al inicio" />;
   }
   if (status !== "authenticated" || loading || !lines.length) {
     return <Skeleton variant="rounded" height={420} />;

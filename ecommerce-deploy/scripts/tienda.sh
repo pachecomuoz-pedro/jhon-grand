@@ -114,8 +114,13 @@ ENV
     cat <<CADDY
 $site {
 	encode zstd gzip
-	request_body {
+	@landing_upload path /api/landing/admin/assets/
+	@general not path /api/landing/admin/assets/
+	request_body @general {
 		max_size 12MB
+	}
+	request_body @landing_upload {
+		max_size 60MB
 	}
 	@backend path /api/* /django-admin/* /accounts/* /static/* /media/*
 	handle @backend {

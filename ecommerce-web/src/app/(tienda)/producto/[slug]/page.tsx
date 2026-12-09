@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: Props) {
     <Container maxWidth={false} sx={{ maxWidth: "1280px !important", py: { xs: 2, md: 4 } }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Breadcrumbs sx={{ mb: 2 }}>
-        <Link href="/" color="text.secondary">Inicio</Link>
+        <Link href="/tienda" color="text.secondary">Inicio</Link>
         <Link href={`/categoria/${product.category.slug}`} color="text.secondary">{product.category.name}</Link>
         <Typography color="text.primary" noWrap sx={{ maxWidth: 240 }}>{product.name}</Typography>
       </Breadcrumbs>

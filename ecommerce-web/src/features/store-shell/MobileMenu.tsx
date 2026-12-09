@@ -28,7 +28,7 @@ export function MobileMenu({ storeName, categories }: { storeName: string; categ
         </Box>
         <Divider />
         <List>
-          <ListItemButton href="/" onClick={close}><ListItemText primary="Inicio" /></ListItemButton>
+          <ListItemButton href="/tienda" onClick={close}><ListItemText primary="Inicio" /></ListItemButton>
           {categories.map((c) => (
             <ListItemButton key={c.id} href={`/categoria/${c.slug}`} onClick={close}>
               <ListItemText primary={c.name} />

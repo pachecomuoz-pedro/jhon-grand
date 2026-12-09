@@ -14,6 +14,7 @@ import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
+import WebOutlined from "@mui/icons-material/WebOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
 import AppBar from "@mui/material/AppBar";
@@ -60,6 +61,7 @@ const NAV: NavItem[] = [
   { href: "/admin/inventario", label: "Inventario", icon: <WarehouseOutlined />, section: "inventory" },
   { href: "/admin/promociones", label: "Promociones", icon: <LocalOfferOutlined />, section: "promotions" },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: <NotificationsOutlined />, section: "notifications" },
+  { href: "/admin/pagina-inicio", label: "Página de inicio", icon: <WebOutlined />, section: "settings" },
   { href: "/admin/equipo", label: "Equipo", icon: <GroupOutlined />, section: "settings" },
   { href: "/admin/configuracion", label: "Configuración", icon: <SettingsOutlined />, section: "settings" },
 ];
@@ -83,7 +85,7 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
         <AdminPanelSettingsOutlined sx={{ fontSize: 64, color: "text.disabled" }} />
         <Typography variant="h2" sx={{ mt: 2 }}>Sin acceso al panel</Typography>
         <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>Tu cuenta no tiene permisos de administración.</Typography>
-        <Button href="/" variant="contained">Ir a la tienda</Button>
+        <Button href="/tienda" variant="contained">Ir a la tienda</Button>
       </Container>
     );
   }
@@ -96,10 +98,11 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
   const sidebarLogo = dark && store.logoDark ? store.logoDark : store.logo;
   const drawerBody = (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: dark ? "background.default" : undefined }}>
-      <Box sx={{ p: 2.5, display: "flex", alignItems: "center", gap: 1.5 }}>
-        {sidebarLogo && <Box component="img" src={sidebarLogo} alt="" sx={{ height: 36, maxWidth: dark && store.logoDark ? 150 : 80, objectFit: "contain" }} />}
+      <Box sx={{ p: 2.5, display: "flex", flexDirection: dark && store.logoDark ? "column" : "row", alignItems: dark && store.logoDark ? "flex-start" : "center", gap: dark && store.logoDark ? 0.75 : 1.5 }}>
+        {sidebarLogo && <Box component="img" src={sidebarLogo} alt="" sx={{ height: 36, maxWidth: dark && store.logoDark ? 190 : 80, objectFit: "contain" }} />}
         <Box sx={{ minWidth: 0 }}>
           {!(dark && store.logoDark) && <Typography variant="h4" noWrap>{store.name}</Typography>}
+          <Typography variant="caption" color="text.secondary">Panel de administración</Typography>
         </Box>
       </Box>
       <Divider />
@@ -113,7 +116,7 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
       </List>
       <Divider />
       <List sx={{ p: 1.5 }}>
-        <ListItemButton href="/" sx={{ borderRadius: 2 }}>
+        <ListItemButton href="/tienda" sx={{ borderRadius: 2 }}>
           <ListItemIcon sx={{ minWidth: 40 }}><StorefrontOutlined /></ListItemIcon>
           <ListItemText primary="Ver tienda" />
         </ListItemButton>
@@ -141,7 +144,7 @@ export function AdminShell({ store, children }: { store: { name: string; logo: s
               <Typography variant="caption" color="text.secondary">{user?.roles.join(", ")}</Typography>
             </Box>
             <Divider />
-            <MenuItem onClick={() => { setAnchor(null); router.push("/"); }}>
+            <MenuItem onClick={() => { setAnchor(null); router.push("/tienda"); }}>
               <ListItemIcon><StorefrontOutlined fontSize="small" /></ListItemIcon>Ver tienda
             </MenuItem>
             <MenuItem onClick={async () => { setAnchor(null); await logout(); router.replace("/ingresar"); }}>

@@ -68,6 +68,8 @@ ROLE_PERMISSIONS = {
         ("pagos", "refund", ("view", "add")),  # solo el Administrador reembolsa
         ("notificaciones", "campaign", ("view", "add")),  # avisos personalizados; no se editan ni borran
         ("promociones", "promotion", ("view", "add", "change", "delete")),
+        ("landing", "landingsection", ("view", "add", "change", "delete")),
+        ("landing", "landingasset", ("view", "add")),
     ],
     Role.CATALOG_MANAGER: CATALOG_FULL,
     Role.ORDER_MANAGER: [

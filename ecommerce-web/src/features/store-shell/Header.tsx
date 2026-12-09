@@ -44,7 +44,7 @@ function Brand({ store, dark }: { store: StoreConfig; dark?: boolean }) {
   const logo = dark && store.logo_dark ? store.logo_dark : store.logo;
   const wordmark = !!(dark && store.logo_dark);
   return (
-    <Box component="a" href="/" aria-label={`${store.name}, inicio`} sx={{ display: "flex", alignItems: "center", gap: 1, textDecoration: "none", color: "inherit", minWidth: 0 }}>
+    <Box component="a" href="/tienda" aria-label={`${store.name}, inicio`} sx={{ display: "flex", alignItems: "center", gap: 1, textDecoration: "none", color: "inherit", minWidth: 0 }}>
       {logo && <Box component="img" src={logo} alt={wordmark ? store.name : ""} sx={{ height: wordmark ? { xs: 34, md: 44 } : 40, maxWidth: wordmark ? { xs: 170, md: 220 } : 120, objectFit: "contain" }} />}
       {!wordmark && (
         <Typography variant="h3" noWrap sx={{ fontWeight: 800, display: logo ? { xs: "none", sm: "block" } : "block" }}>

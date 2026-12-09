@@ -43,7 +43,7 @@ export function AuthPanel({ tab, next, storeName, slogan, logo }: Props) {
   }, [status, next, router]);
 
   const switchTab = (value: string) =>
-    router.replace(`${value === "register" ? "/registro" : "/ingresar"}${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`);
+    router.replace(`${value === "register" ? "/registro" : "/ingresar"}${next !== "/tienda" ? `?next=${encodeURIComponent(next)}` : ""}`);
 
   return (
     <Card sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, overflow: "hidden", maxWidth: 920, mx: "auto" }}>
