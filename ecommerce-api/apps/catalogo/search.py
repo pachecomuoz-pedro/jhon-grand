@@ -37,7 +37,7 @@ def _entries() -> list[dict]:
             Product.objects.filter(is_active=True, category__is_active=True)
             .annotate(_min=Min("variants__price", filter=Q(variants__is_active=True)))
             .filter(_min__isnull=False)
-            .values("id", "name", "brand", "active_substance")
+            .values("id", "name", "brand", "active_substance", "laboratory")
         )
         _cache["entries"] = [
             {
@@ -46,7 +46,7 @@ def _entries() -> list[dict]:
                 "brand": r["brand"],
                 "substance": r["active_substance"],
                 "name_tokens": tokens(r["name"]),
-                "other_tokens": tokens(f'{r["brand"]} {r["active_substance"]}'),
+                "other_tokens": tokens(f'{r["brand"]} {r["active_substance"]} {r["laboratory"]}'),
             }
             for r in rows
         ]

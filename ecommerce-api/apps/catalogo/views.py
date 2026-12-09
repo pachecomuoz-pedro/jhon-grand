@@ -94,7 +94,10 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(category_id__in=category.descendant_ids()) if category else qs.none()
         fuzzy_order = None
         if text := params.get("search"):
-            exact = qs.filter(Q(name__icontains=text) | Q(brand__icontains=text) | Q(active_substance__icontains=text))
+            exact = qs.filter(
+                Q(name__icontains=text) | Q(brand__icontains=text) | Q(active_substance__icontains=text)
+                | Q(laboratory__icontains=text) | Q(barcode=text.strip())
+            )
             if exact.exists():
                 qs = exact
             else:
@@ -173,7 +176,8 @@ class ProductStaffViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         params = self.request.query_params
         if text := params.get("search"):
             qs = qs.filter(
-                Q(name__icontains=text) | Q(active_substance__icontains=text) | Q(variants__sku__icontains=text)
+                Q(name__icontains=text) | Q(active_substance__icontains=text) | Q(laboratory__icontains=text)
+                | Q(barcode__icontains=text) | Q(variants__sku__icontains=text)
             ).distinct()
         if category := params.get("category"):
             qs = qs.filter(category_id=category)

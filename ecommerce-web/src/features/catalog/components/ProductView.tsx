@@ -21,9 +21,24 @@ import { useMemo, useState } from "react";
 import { useCart } from "@/features/cart/CartProvider";
 import { errorMessage } from "@/shared/api/errors";
 import { Price } from "@/shared/ui/Price";
+import { formatMoney } from "@/shared/lib/money";
+import AcUnitRounded from "@mui/icons-material/AcUnitRounded";
 import type { ProductDetail, Variant } from "../types";
 
 const MAX_QTY = 99;
+
+/** Datos de la ficha técnica (laboratorio, código, IVA…) que van antes de las especificaciones libres. */
+function dataRows(p: ProductDetail, currency: string): [string, string][] {
+  const rows: [string, string | null][] = [
+    ["Laboratorio", p.laboratory || null],
+    ["Sustancia activa", p.active_substance || null],
+    ["Código de barras", p.barcode || null],
+    ["Tasa de IVA", p.vat_rate != null ? `${Number(p.vat_rate)} %` : null],
+    ["Precio máximo al público", p.max_public_price != null ? formatMoney(p.max_public_price, currency) : null],
+    ["Cantidad por corrugado", p.units_per_case != null ? `${p.units_per_case} piezas` : null],
+  ];
+  return rows.filter((r): r is [string, string] => r[1] !== null);
+}
 
 function specRows(specs: ProductDetail["specs"]): [string, string][] {
   if (!specs || Array.isArray(specs) || typeof specs !== "object") return [];
@@ -95,7 +110,7 @@ export function ProductView({ product, currency }: { product: ProductDetail; cur
     }
   }
 
-  const specs = specRows(product.specs);
+  const specs = [...dataRows(product, currency), ...specRows(product.specs)];
 
   return (
     <>
@@ -137,6 +152,16 @@ export function ProductView({ product, currency }: { product: ProductDetail; cur
               </Typography>
             )}
           </Box>
+
+          {product.cold_chain && (
+            <Stack direction="row" alignItems="center" gap={2} role="note" sx={{ p: 2, borderRadius: 2, bgcolor: "info.main", color: "info.contrastText" }}>
+              <AcUnitRounded sx={{ fontSize: 44 }} />
+              <Box>
+                <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.4rem", md: "1.75rem" }, lineHeight: 1.1, letterSpacing: "0.04em" }}>RED FRÍA</Typography>
+                <Typography variant="body2">Producto refrigerado: requiere cadena de frío (2 a 8 °C) en su almacenamiento y entrega.</Typography>
+              </Box>
+            </Stack>
+          )}
 
           {price ? (
             <Stack direction="row" gap={1.5} alignItems="center" flexWrap="wrap">

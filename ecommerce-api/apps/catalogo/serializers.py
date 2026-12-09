@@ -119,7 +119,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         fields = (
             "id", "name", "slug", "brand", "category", "image",
             "min_price", "max_price", "promo_min_price", "promo_max_price",
-            "in_stock", "is_featured", "promotions",
+            "in_stock", "is_featured", "cold_chain", "promotions",
         )
 
     def _promo_bounds(self, obj):
@@ -165,7 +165,8 @@ class ProductDetailSerializer(ProductListSerializer):
 
     class Meta(ProductListSerializer.Meta):
         fields = ProductListSerializer.Meta.fields + (
-            "active_substance", "description", "specs", "option_names", "variants", "images",
+            "active_substance", "laboratory", "barcode", "vat_rate", "max_public_price", "units_per_case", "cold_chain",
+            "description", "specs", "option_names", "variants", "images",
         )
 
 
@@ -276,8 +277,8 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            "id", "name", "slug", "category", "brand", "active_substance", "description", "specs",
-            "option_names", "is_active", "is_featured", "variants", "images",
+            "id", "name", "slug", "category", "brand", "active_substance", "laboratory", "barcode", "vat_rate", "max_public_price", "units_per_case", "cold_chain",
+            "description", "specs", "option_names", "is_active", "is_featured", "variants", "images",
             "created_at", "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")

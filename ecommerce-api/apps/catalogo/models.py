@@ -10,7 +10,7 @@ Modelo de datos:
 """
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils.text import slugify
 
@@ -145,6 +145,26 @@ class Product(TimeStampedModel):
         "sustancia activa", max_length=200, blank=True, db_index=True,
         help_text="Opcional. Los productos con la misma sustancia activa se muestran como relacionados y se encuentran al buscarla.",
     )
+    laboratory = models.CharField("laboratorio", max_length=150, blank=True)
+    barcode = models.CharField("código de barras", max_length=50, blank=True, db_index=True)
+    vat_rate = models.DecimalField(
+        "tasa de IVA (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Informativa (por ejemplo 0 o 16). Vacía = no se muestra.",
+    )
+    max_public_price = models.DecimalField(
+        "precio máximo al público", max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="Precio máximo de venta al público (PMP). Es informativo; el precio de venta sigue en las variantes.",
+    )
+    units_per_case = models.PositiveIntegerField(
+        "cantidad por corrugado", null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text="Piezas que trae cada caja corrugada.",
+    )
+    cold_chain = models.BooleanField(
+        "red fría", default=False,
+        help_text="Requiere refrigeración (cadena de frío, normalmente 2–8 °C). Muestra una leyenda destacada.",
+    )
     description = models.TextField("descripción", blank=True)
     specs = models.JSONField(
         "especificaciones", default=dict, blank=True,
@@ -168,6 +188,8 @@ class Product(TimeStampedModel):
 
     def save(self, *args, **kwargs):
         self.active_substance = " ".join(self.active_substance.split())
+        self.laboratory = " ".join(self.laboratory.split())
+        self.barcode = "".join(self.barcode.split())
         if not self.slug:
             self.slug = unique_slug(Product, self.name, self.pk)
         super().save(*args, **kwargs)

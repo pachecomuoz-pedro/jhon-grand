@@ -709,3 +709,33 @@ class FuzzySearchTests(TestCase):
         Product.objects.filter(name__startswith="Aspirina").update(is_active=False)
         search.invalidate()
         self.assertEqual(self.names("aspirina", "/api/catalogo/products/suggest/"), [])
+
+
+class PharmaFieldsTests(TestCase):
+    def setUp(self):
+        cat = make_category("Medicamentos")
+        self.p = make_product(
+            "Insulina", category=cat, laboratory=" Lab  Norte ", barcode=" 750 123 456 ",
+            vat_rate="0", max_public_price="350.50", units_per_case=12, cold_chain=True,
+        )
+        make_variant(self.p)
+
+    def test_detail_and_list_expose_fields(self):
+        d = self.client.get(f"/api/catalogo/products/{self.p.slug}/").json()
+        self.assertEqual(d["laboratory"], "Lab Norte")
+        self.assertEqual(d["barcode"], "750123456")
+        self.assertEqual((d["vat_rate"], d["max_public_price"], d["units_per_case"], d["cold_chain"]), ("0.00", "350.50", 12, True))
+        lst = self.client.get("/api/catalogo/products/").json()["results"][0]
+        self.assertTrue(lst["cold_chain"])
+
+    def test_search_by_barcode_and_laboratory(self):
+        for text in ("750123456", "lab norte"):
+            data = self.client.get("/api/catalogo/products/", {"search": text}).json()
+            self.assertEqual(data["count"], 1, text)
+
+    def test_vat_range_validated(self):
+        from django.core.exceptions import ValidationError
+
+        self.p.vat_rate = 150
+        with self.assertRaises(ValidationError):
+            self.p.full_clean()

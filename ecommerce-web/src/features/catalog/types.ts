@@ -34,6 +34,7 @@ export interface ProductListItem {
   promo_max_price: string | null;
   in_stock: boolean;
   is_featured: boolean;
+  cold_chain: boolean;
   promotions: PromoBadge[];
 }
 
@@ -56,6 +57,11 @@ export interface ProductImage {
 
 export interface ProductDetail extends ProductListItem {
   active_substance: string;
+  laboratory: string;
+  barcode: string;
+  vat_rate: string | null;
+  max_public_price: string | null;
+  units_per_case: number | null;
   description: string;
   specs: Record<string, unknown> | unknown[] | null;
   option_names: string[];

@@ -39,6 +39,12 @@ export interface AdminProduct {
   category: number;
   brand: string;
   active_substance: string;
+  laboratory: string;
+  barcode: string;
+  vat_rate: string | null;
+  max_public_price: string | null;
+  units_per_case: number | null;
+  cold_chain: boolean;
   description: string;
   specs: Record<string, unknown>;
   option_names: string[];

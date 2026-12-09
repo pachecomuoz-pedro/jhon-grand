@@ -210,6 +210,16 @@ export function ProductEditor({ productId }: { productId?: number }) {
             <TextField label="Marca (opcional)" value={form.brand} onChange={(e) => patch({ brand: e.target.value })} fullWidth />
           </Stack>
           <TextField label="Sustancia activa (opcional)" value={form.activeSubstance} onChange={(e) => patch({ activeSubstance: e.target.value })} helperText="Los productos con la misma sustancia activa aparecen como relacionados y se encuentran al buscarla." />
+          <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
+            <TextField label="Laboratorio (opcional)" value={form.laboratory} onChange={(e) => patch({ laboratory: e.target.value })} fullWidth />
+            <TextField label="Código de barras (opcional)" value={form.barcode} onChange={(e) => patch({ barcode: e.target.value })} fullWidth helperText="También sirve para buscar el producto." />
+          </Stack>
+          <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
+            <TextField label="Tasa de IVA (%)" type="number" value={form.vatRate} onChange={(e) => patch({ vatRate: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 0, max: 100, step: "0.01" } }} helperText="Informativa. Ej.: 0 o 16." />
+            <TextField label="Precio máximo al público" type="number" value={form.maxPublicPrice} onChange={(e) => patch({ maxPublicPrice: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 0, step: "0.01" } }} helperText="Informativo; no cambia el precio de venta." />
+            <TextField label="Cantidad por corrugado" type="number" value={form.unitsPerCase} onChange={(e) => patch({ unitsPerCase: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 1, step: 1 } }} helperText="Piezas por caja." />
+          </Stack>
+          <FormControlLabel control={<Switch checked={form.coldChain} onChange={(e) => patch({ coldChain: e.target.checked })} />} label="Red fría (requiere refrigeración, 2–8 °C): muestra una leyenda destacada" />
           <TextField label="Descripción" value={form.description} onChange={(e) => patch({ description: e.target.value })} multiline minRows={4} />
           <Stack direction="row" gap={3} flexWrap="wrap">
             <FormControlLabel control={<Switch checked={form.isActive} onChange={(e) => patch({ isActive: e.target.checked })} />} label="Activo (visible en la tienda)" />
