@@ -18,8 +18,8 @@ need_docker() {
 
 # Valores por defecto + lo que haya en .env (el .env manda).
 load_env() {
-  BACK_DIR="${BACK_DIR:-../ecommerce-api}"; FRONT_DIR="${FRONT_DIR:-../ecommerce-web}"
-  BACK_IMAGE="${BACK_IMAGE:-ecommerce-api:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-web:latest}"
+  BACK_DIR="${BACK_DIR:-../ecommerce_back}"; FRONT_DIR="${FRONT_DIR:-../ecommerce_front}"
+  BACK_IMAGE="${BACK_IMAGE:-ecommerce-back:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-front:latest}"
   if [ -f .env ]; then set -a; . ./.env; set +a; fi
 }
 need_install() { [ -f .env ] || die "Aún no hay tienda instalada. Ejecuta: ./scripts/tienda.sh instalar <dominio> \"<Nombre>\" <correo>"; load_env; }
@@ -200,6 +200,8 @@ cmd_restaurar() {
   read -r -p "Esto REEMPLAZA los datos actuales. Escribe 'restaurar' para confirmar: " ok
   [ "$ok" = "restaurar" ] || die "Cancelado."
   dc stop frontend backend caddy
+  # Base limpia: si no, quedarían tablas de la instalación actual que el respaldo no conoce (y las migraciones fallarían).
+  dc exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "DROP DATABASE IF EXISTS \`$MARIADB_DATABASE\`; CREATE DATABASE \`$MARIADB_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"'
   gunzip -c "$dir/db.sql.gz" | dc exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"'
   dc up -d backend
   if [ -f "$dir/media.tar.gz" ]; then dc exec -T backend tar xzf - -C /app < "$dir/media.tar.gz"; fi
