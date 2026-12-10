@@ -18,8 +18,8 @@ need_docker() {
 
 # Valores por defecto + lo que haya en .env (el .env manda).
 load_env() {
-  BACK_DIR="${BACK_DIR:-../ecommerce_back}"; FRONT_DIR="${FRONT_DIR:-../ecommerce_front}"
-  BACK_IMAGE="${BACK_IMAGE:-ecommerce-back:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-front:latest}"
+  BACK_DIR="${BACK_DIR:-../ecommerce-api}"; FRONT_DIR="${FRONT_DIR:-../ecommerce-web}"
+  BACK_IMAGE="${BACK_IMAGE:-ecommerce-api:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-web:latest}"
   if [ -f .env ]; then set -a; . ./.env; set +a; fi
 }
 need_install() { [ -f .env ] || die "Aún no hay tienda instalada. Ejecuta: ./scripts/tienda.sh instalar <dominio> \"<Nombre>\" <correo>"; load_env; }
