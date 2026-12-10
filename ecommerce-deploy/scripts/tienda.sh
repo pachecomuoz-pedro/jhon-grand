@@ -18,8 +18,8 @@ need_docker() {
 
 # Valores por defecto + lo que haya en .env (el .env manda).
 load_env() {
-  BACK_DIR="${BACK_DIR:-../ecommerce-api}"; FRONT_DIR="${FRONT_DIR:-../ecommerce-web}"
-  BACK_IMAGE="${BACK_IMAGE:-ecommerce-api:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-web:latest}"
+  BACK_DIR="${BACK_DIR:-../ecommerce_back}"; FRONT_DIR="${FRONT_DIR:-../ecommerce_front}"
+  BACK_IMAGE="${BACK_IMAGE:-ecommerce-back:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-front:latest}"
   if [ -f .env ]; then set -a; . ./.env; set +a; fi
 }
 need_install() { [ -f .env ] || die "Aún no hay tienda instalada. Ejecuta: ./scripts/tienda.sh instalar <dominio> \"<Nombre>\" <correo>"; load_env; }
@@ -40,7 +40,7 @@ cmd_construir() {
 cmd_instalar() {
   need_docker; load_env
   local domain="${1:-}" name="${2:-}" email="${3:-}" mode="${4:-}"
-  [ -n "$domain" ] && [ -n "$name" ] && [ -n "$email" ] || die 'Uso: instalar <dominio> "<Nombre de la tienda>" <correo-del-administrador> [--local]'
+  [ -n "$domain" ] && [ -n "$name" ] && [ -n "$email" ] || die 'Uso: instalar <dominio> "<Nombre de la tienda>" <correo-del-administrador> [--local|--ip]'
   [ ! -f .env ] || die "Este servidor ya tiene una tienda instalada (.env existe). Para empezar de cero: desinstalar."
   [[ "$domain" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || die "Dominio no válido: $domain"
 
@@ -51,28 +51,17 @@ cmd_instalar() {
 
   docker image inspect "$BACK_IMAGE" >/dev/null 2>&1 && docker image inspect "$FRONT_IMAGE" >/dev/null 2>&1 || cmd_construir
 
-  local scheme=https cookie=True site="$domain"
-  local public_url="https://$domain:8085"
-
+  local scheme=https cookie=True site="$domain" public_url="https://$domain"
   if [ "$mode" = "--local" ]; then
-      [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost."
-      scheme=http
-      cookie=False
-      site="http://$domain"
-      public_url="http://$domain"
-
+    # Solo los nombres que terminan en ".localhost" apuntan solos a tu propia máquina.
+    [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost (por ejemplo demo.localhost); '$domain' no existe en internet y el navegador no lo abriría."
+    scheme=http; cookie=False; site="http://$domain"; public_url="http://$domain"
   elif [ "$mode" = "--ip" ]; then
-      [[ "$domain" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Debes proporcionar una IP IPv4 válida."
-      scheme=http
-      cookie=False
-      site=":80"
-      public_url="http://$domain:8085"
+    # Pruebas sin dominio: HTTP plano por la IP del servidor (sin certificado). Si el puerto 80 está ocupado, define PUBLIC_PORT en el entorno y en docker-compose.yml.
+    [[ "$domain" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Con --ip el primer dato debe ser una IPv4 (por ejemplo 203.0.113.10)."
+    scheme=http; cookie=False; site=":80"
+    public_url="http://$domain${PUBLIC_PORT:+:$PUBLIC_PORT}"
   fi
-    if [ "$mode" = "--local" ]; then
-      # Solo los nombres que terminan en ".localhost" apuntan solos a tu propia máquina.
-      [[ "$domain" == *.localhost ]] || die "Con --local el dominio debe terminar en .localhost (por ejemplo demo.localhost); '$domain' no existe en internet y el navegador no lo abriría."
-      scheme=http; cookie=False; site="http://$domain"
-    fi
 
   ( umask 077
     cat > .env <<ENV
@@ -102,7 +91,7 @@ FRONT_IMAGE=$FRONT_IMAGE
 #ACCOUNT_EMAIL_VERIFICATION=mandatory
 #GOOGLE_CLIENT_ID=
 #GOOGLE_CLIENT_SECRET=
-# Pagos con tarjeta (Stripe). Webhook: $scheme://$domain/api/pagos/webhook/
+# Pagos con tarjeta (Stripe). Webhook: $public_url/api/pagos/webhook/
 #STRIPE_SECRET_KEY=sk_test_...
 #STRIPE_PUBLISHABLE_KEY=pk_test_...
 #STRIPE_WEBHOOK_SECRET=whsec_...
@@ -110,7 +99,7 @@ ENV
   )
   # Caddy: el correo del administrador se usa como contacto del certificado (Let's Encrypt).
   {
-    if [ "$mode" != "--local" ]; then printf '{\n\temail %s\n}\n\n' "$email"; fi
+    if [ "$mode" != "--local" ] && [ "$mode" != "--ip" ]; then printf '{\n\temail %s\n}\n\n' "$email"; fi
     cat <<CADDY
 $site {
 	encode zstd gzip
@@ -144,11 +133,13 @@ CADDY
   local pass; pass="$(secret 9)"
   dc exec -T -e ADMIN_PASSWORD="$pass" backend python manage.py setup_store --name "$name" --admin-email "$email"
 
-  c_ok "Tienda lista: $public_url"
-  echo "  Panel:         $public_url/admin"
+  c_ok "Tienda lista: $scheme://$domain"
+  echo "  Panel:         $scheme://$domain/admin"
   echo "  Administrador: $email"
   echo "  Contraseña:    $pass   (guárdala ahora; no se vuelve a mostrar. Para cambiarla: admin $email)"
-  if [ "$mode" = "--local" ]; then
+  if [ "$mode" = "--ip" ]; then
+    echo "  (modo IP: HTTP sin certificado, solo para pruebas; abre $public_url)"
+  elif [ "$mode" = "--local" ]; then
     echo "  (modo local: *.localhost apunta a tu propia máquina; abre http://$domain)"
   else
     echo "  Requisitos: el DNS de $domain debe apuntar a la IP de este servidor y los puertos 80 y 443 estar abiertos."
@@ -248,7 +239,7 @@ cmd_ayuda() {
   cat <<'TXT'
 Comandos (./scripts/tienda.sh <comando>):
   construir                      Construye las imágenes (la primera vez y tras cada cambio de código).
-  instalar <dominio> "<Nombre>" <correo> [--local]
+  instalar <dominio> "<Nombre>" <correo> [--local|--ip]
                                  Instala la tienda en este servidor: base, backend, frontend, HTTPS y administrador.
   iniciar | detener              Enciende / apaga TODO (base, backend, frontend y Caddy). 'iniciar' aplica cambios del .env.
   estado                         Qué está corriendo.

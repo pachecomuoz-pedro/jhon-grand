@@ -53,6 +53,7 @@ chmod +x scripts/tienda.sh
 - Con `--local` el dominio debe terminar en **`.localhost`** (así tu navegador lo resuelve solo).
 - `instalar` muestra **una sola vez** la contraseña del administrador. Guárdala; si la pierdes: `./scripts/tienda.sh admin tu@correo.com` genera una nueva.
 - Para empezar de cero: `./scripts/tienda.sh desinstalar`.
+- **Sin dominio (pruebas por IP)**: `./scripts/tienda.sh instalar 203.0.113.10 "Mi Tienda" tu@correo.com --ip` deja la tienda en `http://<IP>` por HTTP, sin certificado (cookies sin `Secure`). Solo para pruebas.
 
 ## Instalar en un servidor real
 
