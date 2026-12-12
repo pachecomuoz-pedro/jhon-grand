@@ -80,12 +80,12 @@ services:
       - backend
       - frontend
     ports:
-      # - "80:80"
-      # - "443:443"
-      # - "443:443/udp"
-      - "8085:80"
-      - "445:443"
-      - "445:443/udp"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      # - "8085:80"
+      # - "445:443"
+      # - "445:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data      # aquí se guardan los certificados: no los borres

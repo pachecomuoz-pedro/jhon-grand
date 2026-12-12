@@ -96,12 +96,26 @@ function Lines({ data }: { data: Of<"lines"> }) {
     <Box id={NAV.lines!.id} component="section" sx={{ ...sectionSx, scrollMarginTop: 80 }}>
       <Container maxWidth={false} sx={wrap}>
         <Heading title={data.title} subtitle={data.subtitle} />
-        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" } }}>
+        <Box
+          sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 3,
+            "& > *": {
+              boxSizing: "border-box",
+              flex: {
+                xs: "0 1 80%",
+                sm: "0 1 calc((100% - 24px) / 2)",
+                md: "0 1 calc((100% - 48px) / 3)",
+                lg: "0 1 calc((100% - 96px) / 5)",
+              },
+            },
+          }}
+        >
           {data.items.map((it, i) => (
             <Box key={i} component={it.link ? "a" : "div"} {...(it.link ? { href: it.link } : {})}
-              sx={{ display: "flex", flexDirection: "column", textDecoration: "none", color: "inherit", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, overflow: "hidden", boxShadow: tokens.shadow.card,
-                transition: "transform .2s, box-shadow .2s, border-color .2s", "&:hover": { transform: "translateY(-3px)", boxShadow: tokens.shadow.hover, borderColor: "secondary.main" } }}>
-              <Box sx={{ aspectRatio: "4 / 3", bgcolor: "primary.main", display: "grid", placeItems: "center", overflow: "hidden" }}>
+              sx={{
+                display: "flex", flexDirection: "column", textDecoration: "none", color: "inherit", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, overflow: "hidden", boxShadow: tokens.shadow.card,
+                transition: "transform .2s, box-shadow .2s, border-color .2s", "&:hover": { transform: "translateY(-3px)", boxShadow: tokens.shadow.hover, borderColor: "secondary.main" }
+              }}>
+              <Box sx={{ bgcolor: "primary.main", display: "grid", placeItems: "center", overflow: "hidden" }}>
                 {it.image
                   ? <Box component="img" src={it.image} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   : <Typography variant="h2" sx={{ color: "secondary.main", fontSize: "3rem" }}>{it.title.charAt(0)}</Typography>}
@@ -125,7 +139,7 @@ function Differentials({ data }: { data: Of<"differentials"> }) {
       <Container maxWidth={false} sx={wrap}>
         <Heading title={data.title} subtitle={data.subtitle} />
         <Box sx={{ display: "grid", gap: { xs: 4, md: 6 }, gridTemplateColumns: data.image ? { xs: "1fr", md: "1.2fr 1fr" } : "1fr", alignItems: "center" }}>
-          <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: data.image ? "repeat(2, 1fr)" : "repeat(3, 1fr)" } }}>
+          <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: data.image ? "repeat(2, 1fr)" : "repeat(4, 1fr)" } }}>
             {data.items.map((it, i) => {
               const Icon = ICONS[(it.icon || "verified") as IconName] ?? VerifiedOutlined;
               return (
@@ -133,7 +147,7 @@ function Differentials({ data }: { data: Of<"differentials"> }) {
                   <Box sx={{ flex: "0 0 52px", width: 52, height: 52, borderRadius: "50%", bgcolor: "primary.main", color: "secondary.main", display: "grid", placeItems: "center" }}>
                     <Icon />
                   </Box>
-                  <Box>
+                  <Box sx={{ minWidth: 0 }}>
                     <Typography variant="h4">{it.title}</Typography>
                     {it.description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{it.description}</Typography>}
                   </Box>
@@ -167,7 +181,7 @@ function How({ data }: { data: Of<"how"> }) {
     <Box id={NAV.how!.id} component="section" sx={{ ...sectionSx, scrollMarginTop: 80 }}>
       <Container maxWidth={false} sx={wrap}>
         <Heading title={data.title} subtitle={data.subtitle} />
-        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: `repeat(${Math.min(Math.max(data.steps.length, 1), 3)}, 1fr)` } }}>
+        <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: `repeat(${Math.min(Math.max(data.steps.length, 1), 4)}, 1fr)` } }}>
           {data.steps.map((s, i) => (
             <Stack key={i} gap={1.5} sx={{ p: 3, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, position: "relative" }}>
               <Typography sx={{ fontFamily: "var(--font-roboto-mono), monospace", fontWeight: 500, fontSize: 34, color: "secondary.main", lineHeight: 1, WebkitTextStroke: "0.5px rgba(13,14,19,.25)" }}>

@@ -79,9 +79,9 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
           )}
 
           <Column title="Mi cuenta">
-            <Link href="/ingresar" color="text.secondary" sx={{ fontSize: 14 }}>Iniciar sesión</Link>
-            <Link href="/registro" color="text.secondary" sx={{ fontSize: 14 }}>Crear cuenta</Link>
-            <Link href="/cuenta/pedidos" color="text.secondary" sx={{ fontSize: 14 }}>Mis pedidos</Link>
+            <Link href="/ingresar" color="text.secondary" sx={{ fontSize: 14 }}>Iniciar Sesión</Link>
+            <Link href="/registro" color="text.secondary" sx={{ fontSize: 14 }}>Crear Cuenta</Link>
+            <Link href="/cuenta/pedidos" color="text.secondary" sx={{ fontSize: 14 }}>Mis Pedidos</Link>
             <Link href="/carrito" color="text.secondary" sx={{ fontSize: 14 }}>Carrito</Link>
           </Column>
 
