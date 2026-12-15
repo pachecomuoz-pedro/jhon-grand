@@ -271,8 +271,8 @@ class StaffApiTests(PromoBase):
 
 class GiftDisplayTests(PromoBase):
     def test_cart_and_order_expose_gift_details(self):
-        self.gift.product.description = "Un llavero muy bonito. " * 20
-        self.gift.product.save()
+        self.gift.description = "Un llavero muy bonito. " * 20
+        self.gift.save()
         P.objects.create(name="3 y regalo", kind=P.Kind.GIFT, buy_quantity=3, gift_variant=self.gift)
         client = APIClient()
         client.force_authenticate(self.customer)

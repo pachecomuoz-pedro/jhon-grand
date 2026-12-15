@@ -21,7 +21,7 @@ def gift_info(variant, request):
     product = variant.product
     images = list(product.images.all())
     main = next((i for i in images if i.variant_id in (None, variant.pk)), images[0] if images else None)
-    text = " ".join((product.description or "").split())
+    text = " ".join((variant.description or "").split())
     return {
         "name": product.name,
         "variant": variant.label if variant.options else "",

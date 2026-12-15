@@ -714,28 +714,54 @@ class FuzzySearchTests(TestCase):
 class PharmaFieldsTests(TestCase):
     def setUp(self):
         cat = make_category("Medicamentos")
-        self.p = make_product(
-            "Insulina", category=cat, laboratory=" Lab  Norte ", barcode=" 750 123 456 ",
-            vat_rate="0", max_public_price="350.50", units_per_case=12, cold_chain=True,
+        self.p = make_product("Insulina", category=cat, laboratory=" Lab  Norte ", cold_chain=True, option_names=["Concentración"])
+        self.v1 = make_variant(
+            self.p, price="690", options={"Concentración": "750 mg"}, barcode=" 750 123 456 ",
+            vat_rate="0", max_public_price="995", units_per_case=10, description="Caja con 150 mL.",
         )
-        make_variant(self.p)
+        self.v2 = make_variant(
+            self.p, price="900", options={"Concentración": "500 mg"}, barcode="750999",
+            vat_rate="16", max_public_price="1200.50", units_per_case=6, description="Caja con 100 mL.",
+        )
 
-    def test_detail_and_list_expose_fields(self):
+    def test_each_variant_has_its_own_data(self):
         d = self.client.get(f"/api/catalogo/products/{self.p.slug}/").json()
         self.assertEqual(d["laboratory"], "Lab Norte")
-        self.assertEqual(d["barcode"], "750123456")
-        self.assertEqual((d["vat_rate"], d["max_public_price"], d["units_per_case"], d["cold_chain"]), ("0.00", "350.50", 12, True))
+        self.assertTrue(d["cold_chain"])
+        self.assertNotIn("barcode", d)
+        by = {v["options"]["Concentración"]: v for v in d["variants"]}
+        a, b = by["750 mg"], by["500 mg"]
+        self.assertEqual((a["barcode"], a["vat_rate"], a["max_public_price"], a["units_per_case"], a["description"]),
+                         ("750123456", "0.00", "995.00", 10, "Caja con 150 mL."))
+        self.assertEqual((b["barcode"], b["vat_rate"], b["max_public_price"], b["units_per_case"], b["description"]),
+                         ("750999", "16.00", "1200.50", 6, "Caja con 100 mL."))
+        self.assertEqual(d["description"], "Caja con 150 mL.")  # para SEO: la primera con texto
         lst = self.client.get("/api/catalogo/products/").json()["results"][0]
         self.assertTrue(lst["cold_chain"])
 
     def test_search_by_barcode_and_laboratory(self):
-        for text in ("750123456", "lab norte"):
+        for text in ("750123456", "750999", "lab norte"):
             data = self.client.get("/api/catalogo/products/", {"search": text}).json()
             self.assertEqual(data["count"], 1, text)
 
     def test_vat_range_validated(self):
         from django.core.exceptions import ValidationError
 
-        self.p.vat_rate = 150
+        self.v1.vat_rate = 150
         with self.assertRaises(ValidationError):
-            self.p.full_clean()
+            self.v1.full_clean()
+
+    def test_admin_api_saves_per_variant_fields(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser("root@example.com", "Secreta-123")
+        self.client.force_login(admin)
+        r = self.client.patch(
+            f"/api/catalogo/admin/variants/{self.v2.pk}/",
+            {"vat_rate": "8", "units_per_case": 3, "description": "Nueva", "barcode": "123 4"},
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        self.v1.refresh_from_db(); self.v2.refresh_from_db()
+        self.assertEqual((self.v2.vat_rate, self.v2.units_per_case, self.v2.description, self.v2.barcode), (8, 3, "Nueva", "1234"))
+        self.assertEqual((self.v1.units_per_case, self.v1.description), (10, "Caja con 150 mL."))

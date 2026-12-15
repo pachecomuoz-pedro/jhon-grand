@@ -46,6 +46,11 @@ export interface Variant {
   compare_at_price: string | null;
   promo_price: string | null;
   in_stock: boolean;
+  barcode: string;
+  description: string;
+  vat_rate: string | null;
+  max_public_price: string | null;
+  units_per_case: number | null;
 }
 
 export interface ProductImage {
@@ -58,10 +63,7 @@ export interface ProductImage {
 export interface ProductDetail extends ProductListItem {
   active_substance: string;
   laboratory: string;
-  barcode: string;
-  vat_rate: string | null;
-  max_public_price: string | null;
-  units_per_case: number | null;
+  /** Descripción de la primera variante que la tenga (SEO); la ficha muestra la de la variante elegida. */
   description: string;
   specs: Record<string, unknown> | unknown[] | null;
   option_names: string[];

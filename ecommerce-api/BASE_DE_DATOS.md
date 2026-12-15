@@ -99,6 +99,10 @@ erDiagram
         int product_id FK
         string sku UK
         string barcode
+        string description
+        decimal vat_rate
+        decimal max_public_price
+        int units_per_case
         json options
         decimal price
         decimal compare_at_price
