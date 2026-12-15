@@ -15,6 +15,10 @@ export interface AdminVariant {
   product: number;
   sku: string | null;
   barcode: string;
+  description: string;
+  vat_rate: string | null;
+  max_public_price: string | null;
+  units_per_case: number | null;
   options: Record<string, string>;
   price: string;
   compare_at_price: string | null;
@@ -40,12 +44,7 @@ export interface AdminProduct {
   brand: string;
   active_substance: string;
   laboratory: string;
-  barcode: string;
-  vat_rate: string | null;
-  max_public_price: string | null;
-  units_per_case: number | null;
   cold_chain: boolean;
-  description: string;
   specs: Record<string, unknown>;
   option_names: string[];
   is_active: boolean;

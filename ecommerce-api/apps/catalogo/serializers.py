@@ -82,7 +82,10 @@ class VariantPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductVariant
-        fields = ("id", "sku", "options", "price", "compare_at_price", "promo_price", "in_stock")
+        fields = (
+            "id", "sku", "options", "price", "compare_at_price", "promo_price", "in_stock",
+            "barcode", "description", "vat_rate", "max_public_price", "units_per_case",
+        )
 
     def get_promo_price(self, obj):
         """Precio con el descuento automático vigente (None si no hay)."""
@@ -162,10 +165,15 @@ class ProductListSerializer(serializers.ModelSerializer):
 class ProductDetailSerializer(ProductListSerializer):
     variants = VariantPublicSerializer(many=True, read_only=True)
     images = ImagePublicSerializer(many=True, read_only=True)
+    description = serializers.SerializerMethodField()
+
+    def get_description(self, obj):
+        """Descripción de la primera variante que la tenga (para SEO); cada variante trae la suya."""
+        return next((v.description for v in obj.variants.all() if v.description), "")
 
     class Meta(ProductListSerializer.Meta):
         fields = ProductListSerializer.Meta.fields + (
-            "active_substance", "laboratory", "barcode", "vat_rate", "max_public_price", "units_per_case", "cold_chain",
+            "active_substance", "laboratory", "cold_chain",
             "description", "specs", "option_names", "variants", "images",
         )
 
@@ -204,8 +212,8 @@ class VariantSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductVariant
         fields = (
-            "id", "product", "sku", "barcode", "options", "price", "compare_at_price",
-            "track_inventory", "stock", "is_active", "initial_stock",
+            "id", "product", "sku", "barcode", "description", "vat_rate", "max_public_price", "units_per_case",
+            "options", "price", "compare_at_price", "track_inventory", "stock", "is_active", "initial_stock",
         )
         read_only_fields = ("stock",)
         extra_kwargs = {"sku": {"validators": []}}  # la unicidad se revisa en validate_sku
@@ -277,8 +285,8 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = (
-            "id", "name", "slug", "category", "brand", "active_substance", "laboratory", "barcode", "vat_rate", "max_public_price", "units_per_case", "cold_chain",
-            "description", "specs", "option_names", "is_active", "is_featured", "variants", "images",
+            "id", "name", "slug", "category", "brand", "active_substance", "laboratory", "cold_chain",
+            "specs", "option_names", "is_active", "is_featured", "variants", "images",
             "created_at", "updated_at",
         )
         read_only_fields = ("created_at", "updated_at")

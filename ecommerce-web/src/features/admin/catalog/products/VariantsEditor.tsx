@@ -3,11 +3,14 @@
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
+import ExpandLessRounded from "@mui/icons-material/ExpandLessRounded";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
@@ -19,8 +22,8 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
-import { newRow, type ProductForm, type VariantRow } from "./form";
+import { Fragment, useState } from "react";
+import { newRow, rowLabel, type ProductForm, type VariantRow } from "./form";
 
 interface Props {
   form: ProductForm;
@@ -40,6 +43,7 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
   const [axis, setAxis] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
   const [genError, setGenError] = useState("");
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const hasAxes = optionNames.length > 0;
 
   function addAxis() {
@@ -81,7 +85,11 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
     const created = cartesian(lists)
       .map((combo) => Object.fromEntries(optionNames.map((n, i) => [n, combo[i]])))
       .filter((o) => !have.has(sig(o)))
-      .map((options) => newRow(optionNames, { options, price: template?.price ?? "", compareAt: template?.compareAt ?? "" }));
+      .map((options) => newRow(optionNames, {
+        options, price: template?.price ?? "", compareAt: template?.compareAt ?? "", barcode: "",
+        description: template?.description ?? "", vatRate: template?.vatRate ?? "",
+        maxPublicPrice: template?.maxPublicPrice ?? "", unitsPerCase: template?.unitsPerCase ?? "",
+      }));
     onChange({ rows: [...base, ...created] });
     setValues({});
   }
@@ -131,7 +139,7 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
           <Typography variant="h4">Variantes ({rows.length})</Typography>
           {hasAxes && (
-            <Button startIcon={<AddIcon />} color="inherit" size="small" disabled={disabled} onClick={() => onChange({ rows: [...rows, newRow(optionNames, { price: rows[0]?.price ?? "" })] })}>
+            <Button startIcon={<AddIcon />} color="inherit" size="small" disabled={disabled} onClick={() => onChange({ rows: [...rows, newRow(optionNames, { price: rows[0]?.price ?? "", description: rows[0]?.description ?? "", vatRate: rows[0]?.vatRate ?? "", unitsPerCase: rows[0]?.unitsPerCase ?? "" })] })}>
               Agregar variante
             </Button>
           )}
@@ -142,12 +150,13 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
               <TableRow>
                 {optionNames.map((n) => <TableCell key={n}>{n}</TableCell>)}
                 <TableCell>SKU</TableCell><TableCell>Precio</TableCell><TableCell>Precio anterior</TableCell>
-                <TableCell>{rows.every((r) => r.id === null) ? "Stock inicial" : "Existencias"}</TableCell><TableCell>Activa</TableCell><TableCell />
+                <TableCell>{rows.every((r) => r.id === null) ? "Stock inicial" : "Existencias"}</TableCell><TableCell>Activa</TableCell><TableCell>Ficha</TableCell><TableCell />
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.key}>
+                <Fragment key={r.key}>
+                <TableRow>
                   {optionNames.map((n) => (
                     <TableCell key={n}>
                       <TextField size="small" value={r.options[n] ?? ""} disabled={disabled} onChange={(e) => updateRow(r.key, { options: { ...r.options, [n]: e.target.value } })} sx={{ minWidth: 110 }} />
@@ -170,6 +179,14 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
                     </Stack>
                   </TableCell>
                   <TableCell><Switch size="small" checked={r.isActive} disabled={disabled} onChange={(e) => updateRow(r.key, { isActive: e.target.checked })} slotProps={{ input: { "aria-label": "Variante activa" } }} /></TableCell>
+                  <TableCell>
+                    <Button
+                      size="small" color="inherit" onClick={() => setOpen((o) => ({ ...o, [r.key]: !o[r.key] }))}
+                      endIcon={open[r.key] ? <ExpandLessRounded /> : <ExpandMoreRounded />} aria-expanded={!!open[r.key]}
+                    >
+                      Ficha
+                    </Button>
+                  </TableCell>
                   <TableCell align="right">
                     <IconButton
                       aria-label="Quitar variante" disabled={disabled || rows.length <= 1 || (r.id !== null && savedCount <= 1)}
@@ -179,6 +196,23 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
                     </IconButton>
                   </TableCell>
                 </TableRow>
+                <TableRow>
+                  <TableCell colSpan={optionNames.length + 8} sx={{ py: 0, borderBottom: open[r.key] ? undefined : "none" }}>
+                    <Collapse in={!!open[r.key]} unmountOnExit>
+                      <Stack gap={2} sx={{ py: 2, position: "sticky", left: 0, width: "min(100%, 760px)" }}>
+                        <Typography variant="subtitle2">Ficha de «{rowLabel(r)}»</Typography>
+                        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" } }}>
+                          <TextField label="Código de barras" value={r.barcode} disabled={disabled} onChange={(e) => updateRow(r.key, { barcode: e.target.value })} fullWidth helperText="También sirve para buscar el producto." />
+                          <TextField label="Tasa de IVA (%)" type="number" value={r.vatRate} disabled={disabled} onChange={(e) => updateRow(r.key, { vatRate: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 0, max: 100, step: "0.01" } }} helperText="Informativa. Ej.: 0 o 16." />
+                          <TextField label="Precio máximo al público" type="number" value={r.maxPublicPrice} disabled={disabled} onChange={(e) => updateRow(r.key, { maxPublicPrice: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 0, step: "0.01" } }} helperText="Informativo; no cambia el precio de venta." />
+                          <TextField label="Cantidad por corrugado" type="number" value={r.unitsPerCase} disabled={disabled} onChange={(e) => updateRow(r.key, { unitsPerCase: e.target.value })} fullWidth slotProps={{ htmlInput: { min: 1, step: 1 } }} helperText="Piezas por caja." />
+                        </Box>
+                        <TextField label="Descripción" value={r.description} disabled={disabled} onChange={(e) => updateRow(r.key, { description: e.target.value })} multiline minRows={3} />
+                      </Stack>
+                    </Collapse>
+                  </TableCell>
+                </TableRow>
+                </Fragment>
               ))}
             </TableBody>
           </Table>

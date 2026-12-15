@@ -28,14 +28,14 @@ import type { ProductDetail, Variant } from "../types";
 const MAX_QTY = 99;
 
 /** Datos de la ficha técnica (laboratorio, código, IVA…) que van antes de las especificaciones libres. */
-function dataRows(p: ProductDetail, currency: string): [string, string][] {
+function dataRows(p: ProductDetail, v: Variant | undefined, currency: string): [string, string][] {
   const rows: [string, string | null][] = [
     ["Laboratorio", p.laboratory || null],
     ["Sustancia activa", p.active_substance || null],
-    ["Código de barras", p.barcode || null],
-    ["Tasa de IVA", p.vat_rate != null ? `${Number(p.vat_rate)} %` : null],
-    ["Precio máximo al público", p.max_public_price != null ? formatMoney(p.max_public_price, currency) : null],
-    ["Cantidad por corrugado", p.units_per_case != null ? `${p.units_per_case} piezas` : null],
+    ["Código de barras", v?.barcode || null],
+    ["Tasa de IVA", v?.vat_rate != null ? `${Number(v.vat_rate)} %` : null],
+    ["Precio máximo al público", v?.max_public_price != null ? formatMoney(v.max_public_price, currency) : null],
+    ["Cantidad por corrugado", v?.units_per_case != null ? `${v.units_per_case} piezas` : null],
   ];
   return rows.filter((r): r is [string, string] => r[1] !== null);
 }
@@ -110,7 +110,7 @@ export function ProductView({ product, currency }: { product: ProductDetail; cur
     }
   }
 
-  const specs = [...dataRows(product, currency), ...specRows(product.specs)];
+  const specs = [...dataRows(product, variant, currency), ...specRows(product.specs)];
 
   return (
     <>
@@ -213,10 +213,10 @@ export function ProductView({ product, currency }: { product: ProductDetail; cur
             </Button>
           </Stack>
 
-          {product.description && (
+          {variant?.description && (
             <Box>
               <Typography variant="h4" sx={{ mb: 1 }}>Descripción</Typography>
-              <Typography color="text.secondary" sx={{ whiteSpace: "pre-line" }}>{product.description}</Typography>
+              <Typography color="text.secondary" sx={{ whiteSpace: "pre-line" }}>{variant.description}</Typography>
             </Box>
           )}
 

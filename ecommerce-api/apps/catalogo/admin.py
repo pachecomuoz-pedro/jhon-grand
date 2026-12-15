@@ -37,7 +37,10 @@ class ProductVariantInline(admin.TabularInline):
     model = ProductVariant
     formset = VariantFormSet
     extra = 1
-    fields = ("sku", "options", "price", "compare_at_price", "track_inventory", "stock", "is_active")
+    fields = (
+        "sku", "options", "price", "compare_at_price", "barcode", "vat_rate", "max_public_price",
+        "units_per_case", "description", "track_inventory", "stock", "is_active",
+    )
     readonly_fields = ("stock",)  # las existencias solo cambian con movimientos de inventario
 
 
@@ -52,7 +55,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "brand", "is_active", "is_featured")
     list_filter = ("is_active", "is_featured", "category")
     list_editable = ("is_active", "is_featured")
-    search_fields = ("name", "brand", "active_substance", "laboratory", "barcode", "variants__sku")
+    search_fields = ("name", "brand", "active_substance", "laboratory", "variants__barcode", "variants__sku")
     form = ProductAdminForm
     inlines = (ProductVariantInline, ProductImageInline)
 
