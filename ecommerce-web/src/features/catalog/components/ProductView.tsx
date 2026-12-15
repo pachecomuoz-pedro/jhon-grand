@@ -45,12 +45,12 @@ function specRows(specs: ProductDetail["specs"]): [string, string][] {
   return Object.entries(specs).map(([k, v]) => [k, String(v)]);
 }
 
-export function ProductView({ product, currency }: { product: ProductDetail; currency: string }) {
+export function ProductView({ product, currency, initialVariantId }: { product: ProductDetail; currency: string; initialVariantId?: number }) {
   const { add } = useCart();
   const names = product.option_names;
   const variants = product.variants;
 
-  const initial = variants.find((v) => v.in_stock) ?? variants[0];
+  const initial = variants.find((v) => v.id === initialVariantId) ?? variants.find((v) => v.in_stock) ?? variants[0];
   const [selected, setSelected] = useState<Record<string, string>>(initial?.options ?? {});
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState<number | null>(null);

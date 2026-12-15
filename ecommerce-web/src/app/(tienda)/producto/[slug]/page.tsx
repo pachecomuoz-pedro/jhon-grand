@@ -9,7 +9,7 @@ import { ProductRow } from "@/features/catalog/components/ProductRow";
 import { getProduct, getProducts } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ variante?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
@@ -23,8 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const variantId = Number((await searchParams).variante) || undefined;
   const [store, product, related] = await Promise.all([
     getStoreConfig(),
     getProduct(slug),
@@ -55,7 +56,7 @@ export default async function ProductPage({ params }: Props) {
         <Link href={`/categoria/${product.category.slug}`} color="text.secondary">{product.category.name}</Link>
         <Typography color="text.primary" noWrap sx={{ maxWidth: 240 }}>{product.name}</Typography>
       </Breadcrumbs>
-      <ProductView product={product} currency={store.currency} />
+      <ProductView key={`${product.id}-${variantId ?? ""}`} product={product} currency={store.currency} initialVariantId={variantId} />
       <ProductRow
         title="Productos relacionados"
         href={`/buscar?q=${encodeURIComponent(product.active_substance)}`}

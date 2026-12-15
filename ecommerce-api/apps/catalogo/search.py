@@ -39,6 +39,9 @@ def _entries() -> list[dict]:
             .filter(_min__isnull=False)
             .values("id", "name", "brand", "active_substance", "laboratory")
         )
+        labels: dict[int, list[str]] = {}
+        for pid, options in ProductVariant.objects.filter(is_active=True).values_list("product_id", "options"):
+            labels.setdefault(pid, []).extend(str(v) for v in (options or {}).values())
         _cache["entries"] = [
             {
                 "id": r["id"],
@@ -46,7 +49,7 @@ def _entries() -> list[dict]:
                 "brand": r["brand"],
                 "substance": r["active_substance"],
                 "name_tokens": tokens(r["name"]),
-                "other_tokens": tokens(f'{r["brand"]} {r["active_substance"]} {r["laboratory"]}'),
+                "other_tokens": tokens(f'{r["brand"]} {r["active_substance"]} {r["laboratory"]} {" ".join(labels.get(r["id"], []))}'),
             }
             for r in rows
         ]
@@ -101,6 +104,12 @@ def rank(text: str, limit: int | None = None) -> list[dict]:
             scored.append({**e, "score": round(s, 4)})
     scored.sort(key=lambda e: (-e["score"], e["name"]))
     return scored[:limit] if limit else scored
+
+
+def variant_matches(q_tokens: list[str], label: str) -> int:
+    """Cuántas palabras escritas coinciden (por inicio) con las de la variante («400 mg / 10 cápsulas»)."""
+    label_tokens = tokens(label)
+    return sum(1 for q in q_tokens if any(t.startswith(q) for t in label_tokens))
 
 
 @receiver([post_save, post_delete], sender=Product)

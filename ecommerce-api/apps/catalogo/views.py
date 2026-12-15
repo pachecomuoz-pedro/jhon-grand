@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.core.permissions import ModelPermissions, require_perm
+from apps.core.utils import file_url
 
 from . import search as fuzzy
 from .models import Category, Product, ProductImage, ProductVariant, StockMovement
@@ -121,25 +122,51 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, url_path="suggest")
     def suggest(self, request):
-        """GET /products/suggest/?q=aspir → hasta 8 productos para el texto predictivo del buscador."""
+        """GET /products/suggest/?q=actron 4 → hasta 10 opciones para el texto predictivo del buscador.
+
+        Cada variante sale como su propia opción («Actron 400 mg / 10 cápsulas») con su `variant_id`, para
+        abrir el producto con esa variante ya elegida. Si lo escrito también nombra una variante
+        («actron 400»), solo salen las que coinciden. Un producto sin opciones sale una sola vez.
+        """
         text = request.query_params.get("q", "").strip()[:60]
         if len(text) < 2:
             return Response([])
         top = fuzzy.rank(text, limit=8)
         by_id = {e["id"]: e for e in top}
-        products = self.get_queryset().filter(id__in=by_id)
-        data = ProductListSerializer(products, many=True, context=self.get_serializer_context()).data
-        rows = [
-            {
-                "name": d["name"], "slug": d["slug"], "image": d["image"], "brand": d["brand"],
-                "substance": by_id[d["id"]]["substance"], "price": d["promo_min_price"] or d["min_price"],
+        products = {p.id: p for p in self.get_queryset().filter(id__in=by_id)}
+        context = self.get_serializer_context()
+        listed = {d["id"]: d for d in ProductListSerializer(products.values(), many=True, context=context).data}
+        q_tokens = fuzzy.tokens(text)
+        request_obj = context.get("request")
+        rows = []
+        for entry in top:
+            product, d = products.get(entry["id"]), listed.get(entry["id"])
+            if product is None or d is None:
+                continue
+            variants = [v for v in product.variants.all() if v.is_active]
+            base = {
+                "name": d["name"], "slug": d["slug"], "brand": d["brand"], "substance": entry["substance"],
+                "image": d["image"], "price": d["promo_min_price"] or d["min_price"],
+                "variant_id": None, "variant_label": "",
             }
-            for d in data
-        ]
-        order = {e["id"]: i for i, e in enumerate(top)}
-        id_of = {d["slug"]: d["id"] for d in data}
-        rows.sort(key=lambda r: order[id_of[r["slug"]]])
-        return Response(rows)
+            with_options = [v for v in variants if v.options]
+            if not with_options:
+                rows.append(base)
+                continue
+            scored = [(fuzzy.variant_matches(q_tokens, v.label), v) for v in with_options]
+            best = max(score for score, _ in scored)
+            chosen = [v for score, v in scored if score > 0] if best > 0 else [v for _, v in scored]
+            images = list(product.images.all())
+            for v in chosen:
+                own = next((i for i in images if i.variant_id == v.pk), None)
+                rows.append({
+                    **base,
+                    "image": file_url(request_obj, own.image) if own else d["image"],
+                    "price": str(v.price),
+                    "variant_id": v.pk,
+                    "variant_label": " ".join(v.options.values()),
+                })
+        return Response(rows[:10])
 
 
 # --------------------------------------------------------------------------- #
