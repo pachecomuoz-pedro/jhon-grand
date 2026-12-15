@@ -765,3 +765,45 @@ class PharmaFieldsTests(TestCase):
         self.v1.refresh_from_db(); self.v2.refresh_from_db()
         self.assertEqual((self.v2.vat_rate, self.v2.units_per_case, self.v2.description, self.v2.barcode), (8, 3, "Nueva", "1234"))
         self.assertEqual((self.v1.units_per_case, self.v1.description), (10, "Caja con 150 mL."))
+
+
+class SuggestVariantsTests(TestCase):
+    URL = "/api/catalogo/products/suggest/"
+
+    def setUp(self):
+        from . import search
+
+        search.invalidate()
+        cat = make_category("Medicamentos")
+        self.actron = make_product("Actron", category=cat, active_substance="Ibuprofeno", option_names=["Concentración", "Presentación"])
+        self.v = {}
+        for conc, pres, price in [("400 mg", "10 cápsulas", "50"), ("400 mg", "30 cápsulas", "120"), ("600 mg", "10 cápsulas", "80")]:
+            self.v[(conc, pres)] = make_variant(self.actron, price=price, options={"Concentración": conc, "Presentación": pres})
+        self.simple = make_product("Actifed", category=cat)
+        make_variant(self.simple, price="30")
+
+    def rows(self, q):
+        return self.client.get(self.URL, {"q": q}).json()
+
+    def test_each_variant_is_an_option(self):
+        rows = [r for r in self.rows("actron") if r["slug"] == self.actron.slug]
+        self.assertEqual([r["variant_label"] for r in rows], ["400 mg 10 cápsulas", "400 mg 30 cápsulas", "600 mg 10 cápsulas"])
+        self.assertEqual({r["variant_id"] for r in rows}, {v.pk for v in self.v.values()})
+        self.assertEqual([r["price"] for r in rows], ["50.00", "120.00", "80.00"])
+
+    def test_typing_the_variant_narrows_the_list(self):
+        rows = self.rows("actron 400")
+        self.assertEqual([r["variant_label"] for r in rows], ["400 mg 10 cápsulas", "400 mg 30 cápsulas"])
+        rows = self.rows("actron 600")
+        self.assertEqual([r["variant_label"] for r in rows], ["600 mg 10 cápsulas"])
+
+    def test_product_without_options_appears_once_without_variant(self):
+        rows = [r for r in self.rows("actifed")]
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0]["variant_id"])
+        self.assertEqual(rows[0]["variant_label"], "")
+
+    def test_inactive_variant_not_suggested(self):
+        self.v[("600 mg", "10 cápsulas")].__class__.objects.filter(pk=self.v[("600 mg", "10 cápsulas")].pk).update(is_active=False)
+        labels = [r["variant_label"] for r in self.rows("actron")]
+        self.assertNotIn("600 mg 10 cápsulas", labels)
