@@ -17,7 +17,8 @@ from decimal import Decimal
 from django.db.models import Count, DecimalField, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from rest_framework.exceptions import NotFound
+from rest_framework import serializers
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,7 +27,9 @@ from apps.core.permissions import require_perm
 from apps.pedidos.models import Order, OrderItem
 from apps.tienda.models import ConfiguracionTienda
 
-from .models import CustomerProfile
+from .models import CustomerProfile, User
+from .serializers import check_password_strength
+from .services import register_customer
 
 INACTIVE_DAYS = 90
 VIP_MIN_ORDERS = 3
@@ -127,15 +130,53 @@ class Pagination(PageNumberPagination):
     page_size = 20
 
 
+class CustomerCreateSerializer(serializers.Serializer):
+    """Alta de un cliente hecha por el Administrador (sin que la persona se registre)."""
+
+    email = serializers.EmailField(max_length=254)
+    first_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Ya existe una cuenta con este correo.")
+        return value
+
+    def validate_password(self, value):
+        check_password_strength(value)
+        return value
+
+
 class CustomerListView(APIView):
     """GET /api/auth/admin/customers/
 
     ?search= (nombre, correo o teléfono)  ?segment=none|inactive|vip|recurrent|new|abandoned
     ?ordering=-total_spent|-orders|-last_order|-joined|name  ?page=
+    POST: el Administrador agrega un cliente (correo, nombre, teléfono y contraseña inicial).
     Devuelve `summary` (conteos por segmento, sin importar el filtro) y la lista paginada.
     """
 
     permission_classes = [require_perm("users.view_customerprofile")]
+
+    def post(self, request):
+        """POST /api/auth/admin/customers/ — da de alta a un cliente con contraseña inicial."""
+        if not request.user.has_perm("users.add_customerprofile"):
+            raise PermissionDenied("No tienes permiso para agregar clientes.")
+        ser = CustomerCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        user = register_customer(
+            email=data["email"], password=data["password"],
+            first_name=data["first_name"].strip(), last_name=data["last_name"].strip(), phone=data["phone"].strip(),
+        )
+        return Response(
+            {"id": user.customer_profile.pk, "email": user.email, "first_name": user.first_name,
+             "last_name": user.last_name, "phone": user.phone},
+            status=201,
+        )
 
     def get(self, request):
         now = timezone.now()

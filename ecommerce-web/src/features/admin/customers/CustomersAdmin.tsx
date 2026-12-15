@@ -1,5 +1,6 @@
 "use client";
 
+import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -21,10 +22,12 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { errorMessage } from "@/shared/api/errors";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { customersApi } from "./api";
+import { NewCustomerDialog } from "./NewCustomerDialog";
 import { SEGMENT_CHIP, type CustomerList } from "./types";
 
 const PAGE_SIZE = 20;
@@ -56,6 +59,9 @@ export function CustomersAdmin({ currency }: { currency: string }) {
   const [segment, setSegment] = useState("all");
   const [ordering, setOrdering] = useState("-joined");
   const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const { user } = useAuth();
+  const canAdd = !!user?.roles?.includes("Administrador");
 
   useEffect(() => {
     const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
@@ -93,6 +99,11 @@ export function CustomersAdmin({ currency }: { currency: string }) {
       </Box>
 
       <Stack direction={{ xs: "column", md: "row" }} gap={2} justifyContent="space-between">
+        {canAdd && (
+          <Button variant="contained" startIcon={<PersonAddAlt1Rounded />} onClick={() => setAdding(true)} sx={{ alignSelf: { md: "flex-start" }, order: { md: 3 } }}>
+            Agregar cliente
+          </Button>
+        )}
         <TextField
           size="small"
           placeholder="Buscar por nombre, correo o teléfono"
@@ -169,6 +180,7 @@ export function CustomersAdmin({ currency }: { currency: string }) {
           )}
         </Card>
       )}
+      <NewCustomerDialog open={adding} onClose={() => setAdding(false)} onCreated={() => { setSegment("all"); setSearch(""); setOrdering("-joined"); setPage(1); void load(); }} />
     </Stack>
   );
 }
