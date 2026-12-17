@@ -18,7 +18,7 @@ export interface Promotion {
   variants: number[];
   variant_names: { id: number; name: string }[];
   scope_label: string;
-  category_names: string[];
+  category_names: { id: number; name: string }[];
   product_names: { id: number; name: string }[];
   starts_at: string | null;
   ends_at: string | null;

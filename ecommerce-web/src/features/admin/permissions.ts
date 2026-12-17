@@ -1,7 +1,7 @@
 import type { User } from "@/features/auth/types";
 
 /** Secciones del panel y qué roles entran a cada una (el servidor revisa los permisos reales; esto solo ordena el menú). */
-export type Section = "orders" | "catalog" | "settings" | "payments" | "notifications" | "promotions" | "inventory" | "customers";
+export type Section = "orders" | "catalog" | "settings" | "payments" | "notifications" | "promotions" | "inventory" | "customers" | "credits";
 
 const ROLES: Record<Section, string[]> = {
   orders: ["Administrador", "Encargado de pedidos"],
@@ -11,6 +11,7 @@ const ROLES: Record<Section, string[]> = {
   notifications: ["Administrador"],
   promotions: ["Administrador"],
   customers: ["Administrador", "Encargado de pedidos"],
+  credits: ["Administrador", "Encargado de pedidos"],
   inventory: ["Administrador", "Encargado de catálogo", "Encargado de pedidos"],
 };
 

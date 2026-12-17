@@ -1,7 +1,10 @@
-from django.db.models import Q
+from django.conf import settings
+from django.db.models import Count, Q, Sum
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,6 +18,7 @@ from .serializers import (
     CartSerializer,
     CheckoutSerializer,
     CouponSerializer,
+    MarkPaidSerializer,
     MergeSerializer,
     OrderDetailSerializer,
     OrderListSerializer,
@@ -226,8 +230,59 @@ class StaffOrderViewSet(viewsets.ReadOnlyModelViewSet):
             permission_classes=[require_perm("pedidos.change_order")])
     def mark_paid(self, request, number=None):
         order = self.get_object()
+        body = MarkPaidSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
         try:
-            order = services.mark_paid(order, by=request.user)
+            order = services.mark_paid(order, by=request.user, settled_via=body.validated_data["settled_via"])
         except OrderError as e:
             raise api_error(e)
         return self.detail_response(order)
+
+
+class CreditListView(APIView):
+    """GET /api/pedidos/admin/credits/ — pedidos a crédito que aún no se pagan (lista aparte de Pagos).
+
+    ?search= (pedido, nombre o correo)  ?overdue=1 (solo vencidos)  ?page=
+    Devuelve `summary` (total por cobrar y vencido) y la lista, de la fecha límite más próxima a la más lejana.
+    Al marcar el pedido como pagado (POST orders/<número>/mark-paid/) sale de aquí y pasa al registro de Pagos.
+    """
+
+    permission_classes = [require_perm("pedidos.view_order")]
+
+    def get(self, request):
+        today = timezone.localdate()
+        qs = Order.objects.filter(
+            payment_method=Order.PaymentMethod.CREDIT, payment_status=Order.PaymentStatus.PENDING
+        ).exclude(status=Order.Status.CANCELLED)
+        if text := request.query_params.get("search"):
+            qs = qs.filter(
+                Q(number__icontains=text) | Q(customer_name__icontains=text) | Q(customer_email__icontains=text)
+            )
+        totals = qs.aggregate(
+            pending=Sum("total"), overdue=Sum("total", filter=Q(credit_due_date__lt=today)),
+            overdue_count=Count("id", filter=Q(credit_due_date__lt=today)),
+        )
+        summary = {
+            "count": qs.count(),
+            "pending_amount": f"{(totals['pending'] or 0):.2f}",
+            "overdue_amount": f"{(totals['overdue'] or 0):.2f}",
+            "overdue_count": totals["overdue_count"] or 0,
+        }
+        if request.query_params.get("overdue") in ("1", "true"):
+            qs = qs.filter(credit_due_date__lt=today)
+        qs = qs.order_by("credit_due_date", "created_at")
+        paginator = PageNumberPagination()
+        paginator.page_size = settings.REST_FRAMEWORK.get("PAGE_SIZE", 20)
+        page = paginator.paginate_queryset(qs, request)
+        rows = [
+            {
+                "number": o.number, "customer_name": o.customer_name, "customer_email": o.customer_email,
+                "total": f"{o.total:.2f}", "created_at": o.created_at, "status": o.status,
+                "credit_days": o.credit_days, "credit_due_date": o.credit_due_date,
+                "days_left": (o.credit_due_date - today).days if o.credit_due_date else None,
+                "overdue": bool(o.credit_due_date and o.credit_due_date < today),
+            }
+            for o in page
+        ]
+        return Response({"count": paginator.page.paginator.count, "next": None, "previous": None,
+                         "summary": summary, "results": rows})

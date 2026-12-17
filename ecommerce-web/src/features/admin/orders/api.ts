@@ -17,5 +17,6 @@ export const adminOrdersApi = {
   get: (number: string) => api<OrderDetail>(`${BASE}/${encodeURIComponent(number)}/`),
   setStatus: (number: string, status: string, note = "") =>
     api<OrderDetail>(`${BASE}/${encodeURIComponent(number)}/status/`, { method: "POST", body: { status, note } }),
-  markPaid: (number: string) => api<OrderDetail>(`${BASE}/${encodeURIComponent(number)}/mark-paid/`, { method: "POST" }),
+  markPaid: (number: string, settledVia?: string) =>
+    api<OrderDetail>(`${BASE}/${encodeURIComponent(number)}/mark-paid/`, { method: "POST", body: settledVia ? { settled_via: settledVia } : {} }),
 };

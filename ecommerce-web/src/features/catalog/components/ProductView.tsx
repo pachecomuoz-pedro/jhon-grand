@@ -2,8 +2,6 @@
 
 import AddShoppingCartOutlined from "@mui/icons-material/AddShoppingCartOutlined";
 import { PromoBadges } from "./PromoBadges";
-import Add from "@mui/icons-material/Add";
-import Remove from "@mui/icons-material/Remove";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -22,10 +20,11 @@ import { useCart } from "@/features/cart/CartProvider";
 import { errorMessage } from "@/shared/api/errors";
 import { Price } from "@/shared/ui/Price";
 import { formatMoney } from "@/shared/lib/money";
+import { QuantityField } from "@/shared/ui/QuantityField";
 import AcUnitRounded from "@mui/icons-material/AcUnitRounded";
 import type { ProductDetail, Variant } from "../types";
 
-const MAX_QTY = 99;
+const MAX_QTY = 999;
 
 /** Datos de la ficha técnica (laboratorio, código, IVA…) que van antes de las especificaciones libres. */
 function dataRows(p: ProductDetail, v: Variant | undefined, currency: string): [string, string][] {
@@ -203,11 +202,7 @@ export function ProductView({ product, currency, initialVariantId }: { product: 
           </Stack>
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
-            <Stack direction="row" alignItems="center" sx={{ border: 1, borderColor: "divider", borderRadius: 3, alignSelf: { xs: "stretch", sm: "auto" }, justifyContent: "space-between" }}>
-              <IconButton onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label="Menos"><Remove /></IconButton>
-              <Typography sx={{ minWidth: 36, textAlign: "center", fontWeight: 700 }}>{quantity}</Typography>
-              <IconButton onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))} aria-label="Más"><Add /></IconButton>
-            </Stack>
+            <QuantityField value={quantity} onChange={setQuantity} max={MAX_QTY} fullWidth />
             <Button variant="contained" size="large" startIcon={<AddShoppingCartOutlined />} disabled={!canBuy || busy} onClick={addToCart} sx={{ flex: 1 }}>
               {canBuy ? "Agregar al carrito" : "Agotado"}
             </Button>

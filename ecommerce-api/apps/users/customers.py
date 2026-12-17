@@ -17,7 +17,8 @@ from decimal import Decimal
 from django.db.models import Count, DecimalField, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from rest_framework.exceptions import NotFound
+from rest_framework import serializers
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,7 +27,9 @@ from apps.core.permissions import require_perm
 from apps.pedidos.models import Order, OrderItem
 from apps.tienda.models import ConfiguracionTienda
 
-from .models import CustomerProfile
+from .models import CREDIT_CHOICES, CustomerProfile, User
+from .serializers import check_password_strength
+from .services import register_customer
 
 INACTIVE_DAYS = 90
 VIP_MIN_ORDERS = 3
@@ -97,6 +100,7 @@ def _row(p):
         "joined": p.user.created_at,
         "is_active": p.user.is_active,
         "accepts_marketing": p.accepts_marketing,
+        "credit_days": p.credit_days,
         "orders_count": p.orders_count,
         "total_spent": p.total_spent,
         "last_order_at": p.last_order_at,
@@ -116,7 +120,7 @@ def _decorate(rows, now, abandoned_after):
 
 def _public(r):
     out = {k: r[k] for k in (
-        "id", "name", "email", "phone", "joined", "is_active", "accepts_marketing", "orders_count",
+        "id", "name", "email", "phone", "joined", "is_active", "accepts_marketing", "credit_days", "orders_count",
         "last_order_at", "segment", "segment_label", "abandoned_cart",
     )}
     out["total_spent"] = f"{r['total_spent']:.2f}"
@@ -127,15 +131,64 @@ class Pagination(PageNumberPagination):
     page_size = 20
 
 
+class CustomerCreateSerializer(serializers.Serializer):
+    """Alta de un cliente hecha por el Administrador (sin que la persona se registre)."""
+
+    email = serializers.EmailField(max_length=254)
+    first_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    credit_days = serializers.ChoiceField(choices=[c for c, _ in CREDIT_CHOICES], required=False, default=0)
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Ya existe una cuenta con este correo.")
+        return value
+
+    def validate_password(self, value):
+        check_password_strength(value)
+        return value
+
+
+class CustomerCreditSerializer(serializers.Serializer):
+    credit_days = serializers.ChoiceField(choices=[c for c, _ in CREDIT_CHOICES])
+
+    def validate_credit_days(self, value):
+        return int(value)
+
+
 class CustomerListView(APIView):
     """GET /api/auth/admin/customers/
 
     ?search= (nombre, correo o teléfono)  ?segment=none|inactive|vip|recurrent|new|abandoned
     ?ordering=-total_spent|-orders|-last_order|-joined|name  ?page=
+    POST: el Administrador agrega un cliente (correo, nombre, teléfono y contraseña inicial).
     Devuelve `summary` (conteos por segmento, sin importar el filtro) y la lista paginada.
     """
 
     permission_classes = [require_perm("users.view_customerprofile")]
+
+    def post(self, request):
+        """POST /api/auth/admin/customers/ — da de alta a un cliente con contraseña inicial."""
+        if not request.user.has_perm("users.add_customerprofile"):
+            raise PermissionDenied("No tienes permiso para agregar clientes.")
+        ser = CustomerCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        user = register_customer(
+            email=data["email"], password=data["password"],
+            first_name=data["first_name"].strip(), last_name=data["last_name"].strip(), phone=data["phone"].strip(),
+        )
+        if data["credit_days"]:
+            user.customer_profile.credit_days = data["credit_days"]
+            user.customer_profile.save(update_fields=["credit_days", "updated_at"])
+        return Response(
+            {"id": user.customer_profile.pk, "email": user.email, "first_name": user.first_name,
+             "last_name": user.last_name, "phone": user.phone},
+            status=201,
+        )
 
     def get(self, request):
         now = timezone.now()
@@ -172,6 +225,19 @@ class CustomerDetailView(APIView):
     """GET /api/auth/admin/customers/<id>/ — datos, resumen de compras, direcciones y pedidos."""
 
     permission_classes = [require_perm("users.view_customerprofile")]
+
+    def patch(self, request, pk):
+        """PATCH {credit_days: 0|15|30|60} — el Administrador autoriza (o quita) el crédito del cliente."""
+        if not request.user.has_perm("users.change_customerprofile"):
+            raise PermissionDenied("No tienes permiso para modificar clientes.")
+        profile = CustomerProfile.objects.filter(pk=pk).first()
+        if profile is None:
+            raise NotFound("Cliente no encontrado.")
+        ser = CustomerCreditSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        profile.credit_days = ser.validated_data["credit_days"]
+        profile.save(update_fields=["credit_days", "updated_at"])
+        return self.get(request, pk)
 
     def get(self, request, pk):
         now = timezone.now()

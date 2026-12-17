@@ -1,13 +1,14 @@
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Divider from "@mui/material/Divider";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { GiftLine } from "@/features/cart/components/GiftLine";
-import { formatAddress } from "@/features/addresses/format";
+import { formatAddress, mapsUrl } from "@/features/addresses/format";
 import type { StoreConfig } from "@/shared/config/store-config";
-import { formatDate } from "@/shared/lib/date";
+import { formatDate, formatDay } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { FULFILLMENT_LABEL, ORDER_STATUS_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL } from "./labels";
 import type { OrderDetail } from "./types";
@@ -80,6 +81,7 @@ export function OrderInfoCard({ order, store }: { order: OrderDetail; store: Sto
               <>
                 {order.shipping_address.recipient_name && <>{order.shipping_address.recipient_name} · {order.shipping_address.phone}<br /></>}
                 {formatAddress(order.shipping_address)}
+                {mapsUrl(order.shipping_address) && <><br /><Link href={mapsUrl(order.shipping_address)!} target="_blank" rel="noopener noreferrer">Ver en Google Maps</Link></>}
               </>
             )}
           </Typography>
@@ -90,6 +92,7 @@ export function OrderInfoCard({ order, store }: { order: OrderDetail; store: Sto
             {PAYMENT_STATUS_LABEL[order.payment_status]}
             {order.payment_method === "cash" && order.payment_status === "pending" && order.status !== "cancelled" && (pickup ? " · pagas al recoger" : " · pagas al recibir")}
             {order.payment_method === "card" && order.payment_status === "pending" && order.status !== "cancelled" && " · falta completar el pago"}
+            {order.payment_method === "credit" && !!order.credit_days && ` · ${order.credit_days} días${order.payment_status === "pending" && order.credit_due_date ? `, págalo a más tardar el ${formatDay(order.credit_due_date)}` : ""}`}
           </Typography>
         </Info>
         {order.notes && <Info title="Tus notas">{order.notes}</Info>}

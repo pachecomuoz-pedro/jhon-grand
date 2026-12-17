@@ -89,7 +89,7 @@ export function PromotionDialog({ open, promo, onClose, onSaved }: Props) {
             min_subtotal: String(Number(promo.min_subtotal)),
             buy_quantity: promo.buy_quantity ? String(promo.buy_quantity) : "3",
             gift: promo.gift_variant ? { id: promo.gift_variant, label: promo.gift_name ?? "", stock: 0, track_inventory: false } : null,
-            cats: promo.categories.map((id, i) => ({ id, name: promo.category_names[i] ?? `#${id}` })),
+            cats: promo.category_names.length ? promo.category_names : promo.categories.map((id) => ({ id, name: `#${id}` })),
             prods: promo.product_names,
             vars: promo.variant_names,
             starts_at: toLocal(promo.starts_at), ends_at: toLocal(promo.ends_at),

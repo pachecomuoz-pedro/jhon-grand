@@ -7,6 +7,8 @@ export interface User {
   roles: string[];
   /** null para el personal (no tiene perfil de cliente). */
   accepts_marketing?: boolean | null;
+  /** Plazos de crédito (días) que el cliente puede usar al pagar; vacío si no tiene crédito. */
+  credit_options?: number[];
 }
 
 export interface RegisterData {

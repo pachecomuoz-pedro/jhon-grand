@@ -11,7 +11,9 @@ export interface SavedCard {
 
 export type PaymentStatus =
   | "requires_payment_method" | "requires_action" | "processing" | "succeeded"
-  | "failed" | "canceled" | "partially_refunded" | "refunded";
+  | "failed" | "canceled" | "partially_refunded" | "refunded"
+  /** Solo en el registro del panel: transferencia o efectivo aún sin cobrar. */
+  | "pending";
 
 export interface Payment {
   id: number;
@@ -55,4 +57,27 @@ export interface StaffPayment extends Payment {
   customer_email: string;
   refundable_amount: string;
   refunds: Refund[];
+}
+
+export type PaymentMethodKind = "card" | "transfer" | "cash" | "credit";
+
+/** Una fila del registro de pagos del panel: tarjeta, transferencia o efectivo. */
+export interface LedgerRow {
+  key: string;
+  method: PaymentMethodKind;
+  method_display: string;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  amount: string;
+  currency: string;
+  status: PaymentStatus;
+  status_display: string;
+  refunded_amount: string;
+  /** Tarjeta usada («Visa •••• 4242»); vacío en transferencia y efectivo. */
+  detail: string;
+  created_at: string;
+  paid_at: string | null;
+  /** Solo en tarjeta: el pago completo, para abrir su detalle y reembolsar. */
+  payment: StaffPayment | null;
 }

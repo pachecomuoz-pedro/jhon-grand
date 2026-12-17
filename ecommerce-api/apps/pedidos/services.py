@@ -1,4 +1,5 @@
 """Reglas de negocio de carrito y pedidos. Todo lo que cambia datos pasa por aquí."""
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from apps.catalogo.models import ProductVariant, StockMovement
 from apps.promociones import services as promos
 from apps.promociones.models import Promotion
 from apps.tienda.models import ConfiguracionTienda
+from apps.users.models import CustomerProfile, credit_options
 
 from .models import Cart, CartItem, Order, OrderItem, OrderStatusHistory
 from .signals import order_cancelled, order_paid, order_placed, order_status_changed
@@ -178,12 +180,23 @@ def shipping_for(config, fulfillment, subtotal):
 
 
 @transaction.atomic
-def create_order(user, *, fulfillment, payment_method, address=None, notes=""):
+def create_order(user, *, fulfillment, payment_method, address=None, notes="", credit_days=None):
     config = ConfiguracionTienda.load()
     if config.maintenance_mode:
         raise OrderError("La tienda está en mantenimiento. Intenta más tarde.")
     if payment_method == Order.PaymentMethod.CARD and not settings.STRIPE_SECRET_KEY:
         raise OrderError("El pago con tarjeta no está disponible en esta tienda.")
+    credit_term = None
+    if payment_method == Order.PaymentMethod.CREDIT:
+        profile = CustomerProfile.objects.filter(user=user).first()
+        options = credit_options(profile.credit_days) if profile else []
+        if not options:
+            raise OrderError("Tu cuenta no tiene crédito autorizado.")
+        if credit_days is None and len(options) == 1:
+            credit_days = options[0]
+        if credit_days not in options:
+            raise OrderError("Elige uno de los plazos de crédito que tienes disponibles.")
+        credit_term = credit_days
     if fulfillment == Order.Fulfillment.DELIVERY:
         if not config.enable_delivery:
             raise OrderError("Esta tienda no ofrece envío a domicilio.")
@@ -244,6 +257,8 @@ def create_order(user, *, fulfillment, payment_method, address=None, notes=""):
         customer=user,
         fulfillment=fulfillment,
         payment_method=payment_method,
+        credit_days=credit_term,
+        credit_due_date=(timezone.localdate() + timedelta(days=credit_term)) if credit_term else None,
         customer_name=user.get_full_name(),
         customer_email=user.email,
         customer_phone=user.phone,
@@ -381,7 +396,7 @@ def customer_cancel(order, user):
 
 
 @transaction.atomic
-def mark_paid(order, *, by=None):
+def mark_paid(order, *, by=None, settled_via=""):
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status == S.CANCELLED:
         raise OrderError("No se puede marcar como pagado un pedido cancelado.")
@@ -391,6 +406,8 @@ def mark_paid(order, *, by=None):
         raise OrderError("Los pagos con tarjeta los confirma Stripe automáticamente.")
     order.payment_status = Order.PaymentStatus.PAID
     order.paid_at = timezone.now()
+    if order.payment_method == Order.PaymentMethod.CREDIT:
+        order.credit_settled_via = settled_via if settled_via in ("transfer", "cash", "other") else ""
     order.save()
     transaction.on_commit(lambda: order_paid.send(sender=Order, order=order))
     return order

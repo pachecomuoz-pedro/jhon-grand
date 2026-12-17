@@ -10,6 +10,8 @@ export interface CustomerRow {
   joined: string;
   is_active: boolean;
   accepts_marketing: boolean;
+  /** Días de crédito autorizados (0 = sin crédito). */
+  credit_days: number;
   orders_count: number;
   total_spent: string;
   last_order_at: string | null;

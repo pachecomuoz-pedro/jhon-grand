@@ -1,6 +1,4 @@
-import Add from "@mui/icons-material/Add";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
-import Remove from "@mui/icons-material/Remove";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
@@ -8,6 +6,7 @@ import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { formatMoney } from "@/shared/lib/money";
+import { QuantityField } from "@/shared/ui/QuantityField";
 import type { CartLine } from "../types";
 
 interface Props {
@@ -18,7 +17,7 @@ interface Props {
   onRemove: () => void;
 }
 
-const MAX_QTY = 99;
+const MAX_QTY = 999;
 
 export function CartLineItem({ line, currency, busy, onQuantity, onRemove }: Props) {
   const options = Object.entries(line.options).map(([k, v]) => `${k}: ${v}`).join(" · ");
@@ -43,11 +42,7 @@ export function CartLineItem({ line, currency, busy, onQuantity, onRemove }: Pro
           <Typography variant="body2" color="text.secondary">{formatMoney(line.unitPrice, currency)} c/u</Typography>
 
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
-            <Stack direction="row" alignItems="center" sx={{ border: 1, borderColor: "divider", borderRadius: 3 }}>
-              <IconButton size="small" disabled={busy || line.quantity <= 1} onClick={() => onQuantity(line.quantity - 1)} aria-label="Menos"><Remove fontSize="small" /></IconButton>
-              <Typography sx={{ minWidth: 32, textAlign: "center", fontWeight: 700 }}>{line.quantity}</Typography>
-              <IconButton size="small" disabled={busy || line.quantity >= MAX_QTY} onClick={() => onQuantity(line.quantity + 1)} aria-label="Más"><Add fontSize="small" /></IconButton>
-            </Stack>
+            <QuantityField size="small" value={line.quantity} onChange={onQuantity} max={MAX_QTY} disabled={busy} />
             <Typography sx={{ fontWeight: 800, fontSize: "1.0625rem" }}>{formatMoney(line.lineTotal, currency)}</Typography>
           </Stack>
         </Stack>

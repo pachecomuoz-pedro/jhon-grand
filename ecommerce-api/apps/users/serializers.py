@@ -6,7 +6,7 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import Address, CustomerProfile, User, phone_validator
+from .models import Address, CustomerProfile, User, credit_options, phone_validator
 from .services import ensure_customer, register_customer
 
 
@@ -21,11 +21,17 @@ class UserSerializer(serializers.ModelSerializer):
     roles = serializers.SerializerMethodField()
     # Solo los clientes tienen perfil: para el personal el valor es null.
     accepts_marketing = serializers.BooleanField(source="customer_profile.accepts_marketing", required=False)
+    # Plazos de crédito que el cliente puede usar al pagar (vacío = sin crédito; el personal no tiene).
+    credit_options = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "phone", "roles", "accepts_marketing")
+        fields = ("id", "email", "first_name", "last_name", "phone", "roles", "accepts_marketing", "credit_options")
         read_only_fields = ("id", "email")
+
+    def get_credit_options(self, obj):
+        profile = CustomerProfile.objects.filter(user=obj).first()
+        return credit_options(profile.credit_days) if profile else []
 
     def get_roles(self, obj):
         return obj.role_names

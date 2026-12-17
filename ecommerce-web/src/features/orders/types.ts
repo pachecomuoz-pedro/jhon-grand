@@ -1,7 +1,7 @@
 import type { AddressFields } from "@/features/addresses/types";
 
 export type Fulfillment = "delivery" | "pickup";
-export type PaymentMethod = "cash" | "transfer" | "card";
+export type PaymentMethod = "cash" | "transfer" | "card" | "credit";
 
 export interface OrderItem {
   product_name: string;
@@ -34,6 +34,9 @@ export interface OrderListItem {
   total: string;
   item_count: number;
   created_at: string;
+  /** Solo pedidos a crédito: plazo elegido y fecha límite de pago (AAAA-MM-DD). */
+  credit_days: number | null;
+  credit_due_date: string | null;
 }
 
 export interface OrderDetail {
@@ -55,9 +58,12 @@ export interface OrderDetail {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
-  shipping_address: Partial<AddressFields>;
+  shipping_address: Partial<AddressFields> & { latitude?: string | null; longitude?: string | null };
   notes: string;
   paid_at: string | null;
+  credit_days: number | null;
+  credit_due_date: string | null;
+  credit_settled_via: "" | "transfer" | "cash" | "other";
   can_cancel: boolean;
   created_at: string;
   items: OrderItem[];
@@ -69,4 +75,5 @@ export interface CheckoutInput {
   payment_method: PaymentMethod;
   address: number | null;
   notes: string;
+  credit_days?: number | null;
 }

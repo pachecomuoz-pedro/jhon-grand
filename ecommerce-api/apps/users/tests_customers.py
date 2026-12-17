@@ -97,3 +97,45 @@ class CustomersAdminTests(OrdersBase):
         self.assertEqual(len(res["addresses"]), 1)
         self.assertEqual(res["email"], "cliente@example.com")
         self.assertEqual(self.api.get(f"{URL}99999/").status_code, 404)
+
+
+class CustomerCreateByAdminTests(OrdersBase):
+    def setUp(self):
+        super().setUp()
+        call_command("create_roles", verbosity=0)
+        self.admin = create_staff_member(email="a@example.com", password="x", role=Role.ADMIN)
+        self.orders_mgr = create_staff_member(email="o@example.com", password="x", role=Role.ORDER_MANAGER)
+        self.api = APIClient()
+        self.api.force_authenticate(self.admin)
+        self.data = {"email": " Compa@Example.com ", "first_name": "Ana", "last_name": "Ruiz", "phone": "5511112222", "password": "Contra-Segura-482"}
+
+    def test_admin_creates_customer_who_can_log_in(self):
+        r = self.api.post(URL, self.data, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertNotIn("password", r.json())
+        from apps.users.models import CustomerProfile, User
+
+        user = User.objects.get(email="compa@example.com")
+        self.assertTrue(CustomerProfile.objects.filter(user=user).exists())
+        self.assertTrue(user.groups.filter(name=Role.CUSTOMER).exists())
+        self.assertFalse(user.customer_profile.accepts_marketing)
+        self.assertEqual((user.first_name, user.phone), ("Ana", "5511112222"))
+        login = APIClient().post("/api/auth/login/", {"email": "compa@example.com", "password": "Contra-Segura-482"}, format="json")
+        self.assertEqual(login.status_code, 200, login.content)
+        listed = self.api.get(URL, {"search": "compa"}).json()
+        self.assertEqual(listed["count"], 1)
+
+    def test_duplicate_email_and_weak_password_rejected(self):
+        self.assertEqual(self.api.post(URL, self.data, format="json").status_code, 201)
+        dup = self.api.post(URL, {**self.data, "email": "COMPA@example.com"}, format="json")
+        self.assertEqual(dup.status_code, 400)
+        self.assertIn("email", dup.json())
+        weak = self.api.post(URL, {**self.data, "email": "otra@example.com", "password": "123"}, format="json")
+        self.assertEqual(weak.status_code, 400)
+        self.assertIn("password", weak.json())
+
+    def test_only_admin_can_create(self):
+        api = APIClient()
+        api.force_authenticate(self.orders_mgr)
+        self.assertEqual(api.post(URL, self.data, format="json").status_code, 403)
+        self.assertEqual(APIClient().post(URL, self.data, format="json").status_code, 401)
