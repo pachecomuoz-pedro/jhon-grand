@@ -12,6 +12,7 @@ router.register("admin/team", team.TeamViewSet, basename="team")
 
 urlpatterns = [
     path("login/", views.LoginView.as_view(), name="login"),
+    path("maps/resolve/", views.MapsResolveView.as_view(), name="maps-resolve"),
     path("refresh/", TokenRefreshView.as_view(), name="refresh"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("register/", views.RegisterView.as_view(), name="register"),

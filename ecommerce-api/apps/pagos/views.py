@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from apps.core.permissions import ModelPermissions, require_perm
 from apps.pedidos.models import Order
 
-from . import services, stripe_client
+from . import ledger, services, stripe_client
 from .models import Payment, SavedCard
 from .serializers import (
     AddCardSerializer, ConfirmSerializer, PayOrderSerializer, PaymentSerializer,
@@ -190,6 +190,25 @@ def webhook(request):
 # --------------------------------------------------------------------------- #
 
 
+def filter_payments(qs, params):
+    """Filtros comunes del historial de pagos con tarjeta (los usa la lista y el registro unificado)."""
+    if params.get("status"):
+        qs = qs.filter(status=params["status"])
+    if params.get("order"):
+        qs = qs.filter(order__number=params["order"])
+    if params.get("date_from"):
+        qs = qs.filter(created_at__date__gte=params["date_from"])
+    if params.get("date_to"):
+        qs = qs.filter(created_at__date__lte=params["date_to"])
+    if text := params.get("search"):
+        qs = qs.filter(
+            Q(order__number__icontains=text) | Q(user__email__icontains=text)
+            | Q(user__first_name__icontains=text) | Q(user__last_name__icontains=text)
+            | Q(card_last4=text)
+        )
+    return qs
+
+
 class StaffPaymentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """?status= ?order=<número> ?search=<correo, nombre, pedido, últimos 4> ?date_from= ?date_to="""
 
@@ -198,23 +217,7 @@ class StaffPaymentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
     permission_classes = [ModelPermissions]
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        params = self.request.query_params
-        if params.get("status"):
-            qs = qs.filter(status=params["status"])
-        if params.get("order"):
-            qs = qs.filter(order__number=params["order"])
-        if params.get("date_from"):
-            qs = qs.filter(created_at__date__gte=params["date_from"])
-        if params.get("date_to"):
-            qs = qs.filter(created_at__date__lte=params["date_to"])
-        if text := params.get("search"):
-            qs = qs.filter(
-                Q(order__number__icontains=text) | Q(user__email__icontains=text)
-                | Q(user__first_name__icontains=text) | Q(user__last_name__icontains=text)
-                | Q(card_last4=text)
-            )
-        return qs
+        return filter_payments(super().get_queryset(), self.request.query_params)
 
     @action(detail=True, methods=["post"], permission_classes=[require_perm("pagos.add_refund")])
     def refund(self, request, pk=None):
@@ -227,3 +230,18 @@ class StaffPaymentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
         except PaymentError as e:
             raise api_error(e)
         return Response(self.get_serializer(self.get_queryset().get(pk=payment.pk)).data)
+
+
+class PaymentLedgerView(APIView):
+    """GET /api/pagos/admin/registro/ — todos los pagos en una sola lista: tarjeta, transferencia y efectivo.
+
+    Las filas de tarjeta son los intentos de cobro (`Payment`); las de transferencia y efectivo son los
+    pedidos con ese método (su estado de pago lo marca el personal en el pedido).
+    Filtros: ?method=card|transfer|cash  ?status=  ?search=  ?date_from=  ?date_to=  ?page=
+    """
+
+    permission_classes = [require_perm("pagos.view_payment")]
+
+    def get(self, request):
+        data = ledger.build(request.query_params, StaffPaymentSerializer, request)
+        return Response(data)

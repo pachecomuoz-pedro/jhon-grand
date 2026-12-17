@@ -15,7 +15,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState, type ReactNode } from "react";
-import { formatAddress } from "@/features/addresses/format";
+import { formatAddress, mapsUrl } from "@/features/addresses/format";
 import { FULFILLMENT_LABEL, PAYMENT_LABEL } from "@/features/orders/labels";
 import { OrderItemsCard, OrderTimeline } from "@/features/orders/OrderParts";
 import { StatusChip } from "@/features/orders/StatusChip";
@@ -133,6 +133,7 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
                     {order.shipping_address.recipient_name && <>{order.shipping_address.recipient_name} · {order.shipping_address.phone}<br /></>}
                     {formatAddress(order.shipping_address)}
                     {order.shipping_address.references && <><br />Ref.: {order.shipping_address.references}</>}
+                {mapsUrl(order.shipping_address) && <><br /><Link href={mapsUrl(order.shipping_address)!} target="_blank" rel="noopener noreferrer">Ver en Google Maps</Link></>}
                   </>
                 ) : "El cliente recoge en la tienda."}
               </Sub>

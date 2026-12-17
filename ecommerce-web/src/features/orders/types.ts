@@ -55,7 +55,7 @@ export interface OrderDetail {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
-  shipping_address: Partial<AddressFields>;
+  shipping_address: Partial<AddressFields> & { latitude?: string | null; longitude?: string | null };
   notes: string;
   paid_at: string | null;
   can_cancel: boolean;

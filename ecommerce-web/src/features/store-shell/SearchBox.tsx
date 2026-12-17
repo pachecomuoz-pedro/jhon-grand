@@ -22,7 +22,11 @@ interface Suggestion {
   variant_label: string;
 }
 
-const keyOf = (o: Option) => ("variant_id" in o ? `${o.slug}:${o.variant_id ?? ""}` : o.slug);
+/** Identidad de una opción. Con Enter sin elegir nada, MUI pasa el texto escrito (string), no un objeto. */
+const keyOf = (o: Option | string) => {
+  if (typeof o === "string") return `text:${o}`;
+  return "variant_id" in o ? `${o.slug}:${o.variant_id ?? ""}` : o.slug;
+};
 const productHref = (s: Suggestion) => `/producto/${s.slug}${s.variant_id ? `?variante=${s.variant_id}` : ""}`;
 
 /** Opción final fija: lleva a todos los resultados de lo escrito. */

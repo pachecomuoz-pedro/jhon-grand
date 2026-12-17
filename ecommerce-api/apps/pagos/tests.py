@@ -407,3 +407,68 @@ class PublicConfigTests(OrdersBase):
     @override_settings(STRIPE_SECRET_KEY="", STRIPE_PUBLISHABLE_KEY="")
     def test_disabled_otherwise(self):
         self.assertFalse(self.card_block()["enabled"])
+
+
+class LedgerTests(CardBase):
+    URL = "/api/pagos/admin/registro/"
+
+    def setUp(self):
+        super().setUp()
+        call_command("create_roles", verbosity=0)
+        self.admin = create_staff_member(email="admin@example.com", password="x", role=Role.ADMIN)
+        self.staff = APIClient()
+        self.staff.force_authenticate(self.admin)
+        self.cash = self.place(payment=M.CASH, fulfillment=Order.Fulfillment.PICKUP)
+        self.transfer = self.place(payment=M.TRANSFER, fulfillment=Order.Fulfillment.PICKUP)
+        self.card, self.payment = self.paid_order()
+
+    def rows(self, **params):
+        r = self.staff.get(self.URL, params)
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def test_lists_card_transfer_and_cash(self):
+        data = self.rows()
+        self.assertEqual(data["count"], 3)
+        by = {r["order_number"]: r for r in data["results"]}
+        self.assertEqual(by[self.cash.number]["method"], "cash")
+        self.assertEqual(by[self.cash.number]["method_display"], "Efectivo")
+        self.assertEqual(by[self.cash.number]["status"], "pending")
+        self.assertIsNone(by[self.cash.number]["payment"])
+        self.assertEqual(by[self.transfer.number]["method_display"], "Transferencia")
+        card = by[self.card.number]
+        self.assertEqual((card["method"], card["status"]), ("card", "succeeded"))
+        self.assertEqual(card["payment"]["id"], self.payment.pk)
+        self.assertEqual(card["detail"], "Visa •••• 4242")
+
+    def test_paid_cash_order_shows_as_paid(self):
+        Order.objects.filter(pk=self.cash.pk).update(payment_status=PS.PAID, paid_at=timezone.now())
+        paid = [r for r in self.rows(status="succeeded")["results"]]
+        self.assertEqual({r["order_number"] for r in paid}, {self.cash.number, self.card.number})
+        pending = self.rows(status="pending")["results"]
+        self.assertEqual({r["order_number"] for r in pending}, {self.transfer.number})
+
+    def test_filter_by_method_and_search(self):
+        self.assertEqual([r["method"] for r in self.rows(method="transfer")["results"]], ["transfer"])
+        self.assertEqual(self.rows(method="card")["count"], 1)
+        self.assertEqual(self.rows(search=self.cash.number)["count"], 1)
+        self.assertEqual(self.rows(status="failed")["count"], 0)
+
+    def test_cancelled_unpaid_order_is_marked(self):
+        Order.objects.filter(pk=self.cash.pk).update(status=S.CANCELLED)
+        row = next(r for r in self.rows()["results"] if r["order_number"] == self.cash.number)
+        self.assertEqual((row["status"], row["status_display"]), ("canceled", "Pedido cancelado"))
+
+    def test_pagination_merges_sources(self):
+        from apps.pagos import ledger
+
+        with mock.patch.object(ledger, "PAGE_SIZE", 2):
+            p1, p2 = self.rows(page=1), self.rows(page=2)
+        self.assertEqual((len(p1["results"]), len(p2["results"]), p1["count"]), (2, 1, 3))
+        keys = [r["key"] for r in p1["results"] + p2["results"]]
+        self.assertEqual(len(set(keys)), 3)
+
+    def test_needs_payment_permission(self):
+        self.assertEqual(APIClient().get(self.URL).status_code, 401)
+        self.api.force_authenticate(self.customer)
+        self.assertEqual(self.api.get(self.URL).status_code, 403)

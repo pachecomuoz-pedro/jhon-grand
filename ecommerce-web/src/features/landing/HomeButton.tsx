@@ -1,13 +1,13 @@
 "use client";
 
-import HomeIcon from '@mui/icons-material/Home';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import IconButton from "@mui/material/IconButton";
 
 export function HomeButton() {
 
   return (
     <IconButton href="/" aria-label={`Landing`}>
-      <HomeIcon />
+      <HomeOutlinedIcon />
     </IconButton>
   );
 }

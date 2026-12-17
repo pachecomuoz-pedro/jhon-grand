@@ -1,11 +1,12 @@
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Divider from "@mui/material/Divider";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { GiftLine } from "@/features/cart/components/GiftLine";
-import { formatAddress } from "@/features/addresses/format";
+import { formatAddress, mapsUrl } from "@/features/addresses/format";
 import type { StoreConfig } from "@/shared/config/store-config";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
@@ -80,6 +81,7 @@ export function OrderInfoCard({ order, store }: { order: OrderDetail; store: Sto
               <>
                 {order.shipping_address.recipient_name && <>{order.shipping_address.recipient_name} · {order.shipping_address.phone}<br /></>}
                 {formatAddress(order.shipping_address)}
+                {mapsUrl(order.shipping_address) && <><br /><Link href={mapsUrl(order.shipping_address)!} target="_blank" rel="noopener noreferrer">Ver en Google Maps</Link></>}
               </>
             )}
           </Typography>

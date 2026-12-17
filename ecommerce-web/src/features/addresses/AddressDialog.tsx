@@ -2,6 +2,7 @@
 
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -12,6 +13,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { errorMessage, fieldErrors } from "@/shared/api/errors";
 import { addressesApi } from "./api";
+import { mapsUrl } from "./format";
 import type { Address, AddressFields } from "./types";
 
 type Form = Omit<AddressFields, "country">;
@@ -35,12 +37,20 @@ export function AddressDialog({ open, onClose, onSaved, address }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Ubicación tomada de un enlace de Google Maps (se guarda junto con la dirección).
+  const [coords, setCoords] = useState<{ latitude: string; longitude: string } | null>(null);
+  const [link, setLink] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
+  const [linkNote, setLinkNote] = useState("");
 
   // Cada vez que se abre: datos de la dirección a editar, o formulario nuevo con los datos del usuario.
   useEffect(() => {
     if (!open) return;
     setErrors({});
     setError("");
+    setLink(""); setLinkError(""); setLinkNote("");
+    setCoords(address?.latitude && address?.longitude ? { latitude: address.latitude, longitude: address.longitude } : null);
     if (address) {
       const { id: _id, latitude: _lat, longitude: _lng, is_default: _def, country: _c, ...rest } = address;
       setForm(rest);
@@ -54,13 +64,32 @@ export function AddressDialog({ open, onClose, onSaved, address }: Props) {
     <TextField label={label} value={form[key]} onChange={set(key)} error={!!errors[key]} helperText={errors[key]} fullWidth {...props} />
   );
 
+  async function useLink() {
+    setLinkBusy(true); setLinkError(""); setLinkNote("");
+    try {
+      const loc = await addressesApi.locate(link.trim());
+      setCoords({ latitude: loc.latitude, longitude: loc.longitude });
+      const found = Object.entries(loc.address ?? {}).filter(([, v]) => !!v);
+      setForm((f) => ({ ...f, ...Object.fromEntries(found) }));
+      setLinkNote(
+        found.length
+          ? "Ubicación tomada del mapa y datos propuestos. Revisa calle, número, colonia y código postal, y corrige lo que haga falta."
+          : `Ubicación guardada${loc.place_text ? ` (${loc.place_text})` : ""}. Completa la calle, el número y la colonia.`,
+      );
+    } catch (err) {
+      setLinkError(errorMessage(err));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErrors({});
     setError("");
     try {
-      const data = { ...form, country: "MX" };
+      const data = { ...form, country: "MX", latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null };
       onSaved(address ? await addressesApi.update(address.id, data) : await addressesApi.create(data));
       onClose();
     } catch (err) {
@@ -79,6 +108,26 @@ export function AddressDialog({ open, onClose, onSaved, address }: Props) {
         <DialogContent>
           <Stack gap={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
+            <Stack gap={1}>
+              <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+                <TextField
+                  label="Enlace de Google Maps (opcional)" value={link} onChange={(e) => setLink(e.target.value)} fullWidth size="small"
+                  placeholder="https://maps.app.goo.gl/…" error={!!linkError} helperText={linkError || "En Google Maps toca «Compartir» y copia el enlace. Llenamos la dirección por ti."}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (link.trim() && !linkBusy) void useLink(); } }}
+                />
+                <Button variant="outlined" onClick={useLink} disabled={!link.trim() || linkBusy} sx={{ whiteSpace: "nowrap", alignSelf: { sm: "flex-start" }, height: 40 }}>
+                  {linkBusy ? "Buscando…" : "Usar enlace"}
+                </Button>
+              </Stack>
+              {linkNote && <Alert severity="success">{linkNote}</Alert>}
+              {coords && !linkNote && <Alert severity="info">Esta dirección tiene ubicación guardada en el mapa.</Alert>}
+              {coords && (
+                <Stack direction="row" gap={2}>
+                  <Link href={mapsUrl(coords) ?? "#"} target="_blank" rel="noopener noreferrer" variant="body2">Ver ubicación en Google Maps</Link>
+                  <Link component="button" type="button" variant="body2" color="text.secondary" onClick={() => { setCoords(null); setLinkNote(""); }}>Quitar ubicación</Link>
+                </Stack>
+              )}
+            </Stack>
             <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
               {field("label", "Nombre de la dirección", { required: true, placeholder: "Casa, Trabajo…" })}
               {field("phone", "Teléfono de contacto", { required: true, type: "tel" })}

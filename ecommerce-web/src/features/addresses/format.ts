@@ -7,3 +7,8 @@ export function formatAddress(a: Partial<AddressFields>): string {
     .join(" ");
   return [street, a.neighborhood, a.postal_code && `C.P. ${a.postal_code}`, a.city, a.state].filter(Boolean).join(", ");
 }
+
+/** Enlace para abrir la ubicación guardada en Google Maps (si la dirección trae coordenadas). */
+export function mapsUrl(a: { latitude?: string | null; longitude?: string | null }): string | null {
+  return a.latitude && a.longitude ? `https://www.google.com/maps/search/?api=1&query=${a.latitude},${a.longitude}` : null;
+}

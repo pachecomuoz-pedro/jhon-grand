@@ -7,6 +7,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from . import maps
 from .emails import send_password_reset_email
 from .google import GoogleNotConfigured, InvalidGoogleToken, verify_google_token
 from .models import Address, User
@@ -153,6 +154,23 @@ class PasswordResetConfirmView(PublicAuthView):
         user.save(update_fields=["password", "updated_at"])
         revoke_all_tokens(user)
         return Response({"detail": "Contraseña actualizada. Ya puedes iniciar sesión."})
+
+
+class MapsResolveView(APIView):
+    """POST {url}: ubicación (y propuesta de dirección) a partir de un enlace de Google Maps."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "maps"
+
+    def post(self, request):
+        url = str(request.data.get("url", "")).strip()[:2000]
+        if not url:
+            return Response({"detail": "Pega el enlace de Google Maps."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            return Response(maps.locate(url))
+        except maps.MapsLinkError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class AddressViewSet(viewsets.ModelViewSet):

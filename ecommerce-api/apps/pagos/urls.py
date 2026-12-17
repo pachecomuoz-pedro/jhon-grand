@@ -15,5 +15,6 @@ urlpatterns = [
     path("orders/<str:number>/confirm/", views.ConfirmPaymentView.as_view()),
     path("payments/", views.MyPaymentListView.as_view()),
     path("webhook/", views.webhook),
+    path("admin/registro/", views.PaymentLedgerView.as_view()),
     *router.urls,
 ]

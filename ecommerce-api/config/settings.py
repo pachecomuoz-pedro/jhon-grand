@@ -211,7 +211,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",  # admin de Django
     ],
-    "DEFAULT_THROTTLE_RATES": {"auth": env("AUTH_THROTTLE_RATE", default="20/min")},
+    "DEFAULT_THROTTLE_RATES": {"auth": env("AUTH_THROTTLE_RATE", default="20/min"), "maps": env("MAPS_THROTTLE_RATE", default="30/hour")},
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
 }
@@ -250,3 +250,11 @@ NOTIFY_EMAIL_ASYNC = env.bool("NOTIFY_EMAIL_ASYNC", default="test" not in sys.ar
 GOOGLE_CLIENT_IDS = [
     cid for cid in [GOOGLE_CLIENT_ID, *env.list("GOOGLE_EXTRA_CLIENT_IDS", default=[])] if cid
 ]
+
+
+# --- Direcciones por enlace de Google Maps -----------------------------------------------------
+# Con las coordenadas del enlace se propone calle/colonia/C.P. usando un geocodificador inverso.
+# Por defecto OpenStreetMap (Nominatim, gratis, uso moderado). Vacío = no proponer dirección,
+# solo guardar la ubicación. Para mucho volumen, usa un servicio propio o de pago.
+GEOCODER_URL = env("GEOCODER_URL", default="https://nominatim.openstreetmap.org/reverse")
+GEOCODER_USER_AGENT = env("GEOCODER_USER_AGENT", default="TiendaEcommerce/1.0 (direcciones de entrega)")
