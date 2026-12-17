@@ -1,3 +1,5 @@
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
 import AcUnitRounded from "@mui/icons-material/AcUnitRounded";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -6,7 +8,6 @@ import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
 import { Price } from "@/shared/ui/Price";
 import type { ProductListItem } from "../types";
-import { PromoBadges } from "./PromoBadges";
 
 export function ProductCard({ product, currency }: { product: ProductListItem; currency: string }) {
   return (
@@ -19,14 +20,21 @@ export function ProductCard({ product, currency }: { product: ProductListItem; c
             <Box sx={{ height: "100%", display: "grid", placeItems: "center", color: "text.disabled", fontWeight: 700 }}>Sin imagen</Box>
           )}
           {product.cold_chain && <Chip icon={<AcUnitRounded />} label="Red fría" size="small" color="info" sx={{ position: "absolute", top: 8, right: 8, fontWeight: 700 }} />}
-          {!product.in_stock && <Chip label="Agotado" size="small" sx={{ position: "absolute", top: 8, left: 8, bgcolor: "background.paper" }} />}
+          {!!product.promotions?.length && (
+            <Chip
+              icon={product.promotions[0].kind === "gift" ? <CardGiftcardIcon /> : <LocalOfferIcon />}
+              label={product.promotions.length > 1 ? `${product.promotions[0].label} +${product.promotions.length - 1}` : product.promotions[0].label}
+              size="small" color="error"
+              sx={{ position: "absolute", top: 8, left: 8, maxWidth: product.cold_chain ? "calc(100% - 120px)" : "calc(100% - 16px)", fontWeight: 800, "& .MuiChip-label": { overflow: "hidden", textOverflow: "ellipsis" } }}
+            />
+          )}
+          {!product.in_stock && <Chip label="Agotado" size="small" sx={{ position: "absolute", bottom: 8, left: 8, bgcolor: "background.paper" }} />}
         </Box>
         <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 0.5, flex: 1 }}>
           {product.brand && <Typography variant="caption" color="text.secondary">{product.brand}</Typography>}
           <Typography variant="body2" sx={{ fontWeight: 600, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", minHeight: "2.6em" }}>
             {product.name}
           </Typography>
-          <PromoBadges promotions={product.promotions} />
           <Box sx={{ mt: "auto", pt: 0.5 }}>
             <Price min={product.min_price} max={product.max_price} promo={product.promo_min_price} currency={currency} />
           </Box>
