@@ -15,3 +15,9 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   if (abs < 7 * 86400) return RELATIVE.format(Math.round(seconds / 86400), "day");
   return formatDate(iso);
 }
+
+/** «21 oct 2026» para una fecha sin hora (AAAA-MM-DD), sin que la zona horaria la corra un día. */
+export function formatDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+}

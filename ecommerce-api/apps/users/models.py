@@ -67,6 +67,15 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
         return self.groups.filter(name=role).exists()
 
 
+CREDIT_TERMS = (15, 30, 60)
+CREDIT_CHOICES = [(0, "Sin crédito")] + [(d, f"{d} días") for d in CREDIT_TERMS]
+
+
+def credit_options(credit_days: int) -> list[int]:
+    """Plazos que el cliente puede escoger: los de la lista que no pasan de su máximo autorizado."""
+    return [d for d in CREDIT_TERMS if d <= (credit_days or 0)]
+
+
 class CustomerProfile(TimeStampedModel):
     """Datos propios de quien compra."""
 
@@ -78,6 +87,11 @@ class CustomerProfile(TimeStampedModel):
     )
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
     accepts_marketing = models.BooleanField("acepta promociones", default=False)
+    credit_days = models.PositiveSmallIntegerField(
+        "días de crédito", default=0, choices=CREDIT_CHOICES,
+        help_text="Plazo máximo que el administrador le autoriza. 0 = sin crédito. "
+        "Con 60 puede escoger 15, 30 o 60; con 30, 15 o 30; con 15, solo 15.",
+    )
 
     class Meta:
         verbose_name = "perfil de cliente"

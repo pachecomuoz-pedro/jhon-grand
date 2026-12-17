@@ -49,6 +49,7 @@ erDiagram
         int user_id FK
         date birth_date
         bool accepts_marketing
+        int credit_days "0 sin crédito, 15, 30 o 60"
     }
     ADDRESS {
         int id PK
@@ -151,6 +152,9 @@ erDiagram
         decimal shipping_cost
         decimal total
         datetime paid_at
+        int credit_days "solo pedidos a crédito"
+        date credit_due_date
+        string credit_settled_via "transfer, cash u other"
     }
     ORDER_ITEM {
         int id PK

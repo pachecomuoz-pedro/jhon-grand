@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { GiftLine } from "@/features/cart/components/GiftLine";
 import { formatAddress, mapsUrl } from "@/features/addresses/format";
 import type { StoreConfig } from "@/shared/config/store-config";
-import { formatDate } from "@/shared/lib/date";
+import { formatDate, formatDay } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { FULFILLMENT_LABEL, ORDER_STATUS_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL } from "./labels";
 import type { OrderDetail } from "./types";
@@ -92,6 +92,7 @@ export function OrderInfoCard({ order, store }: { order: OrderDetail; store: Sto
             {PAYMENT_STATUS_LABEL[order.payment_status]}
             {order.payment_method === "cash" && order.payment_status === "pending" && order.status !== "cancelled" && (pickup ? " · pagas al recoger" : " · pagas al recibir")}
             {order.payment_method === "card" && order.payment_status === "pending" && order.status !== "cancelled" && " · falta completar el pago"}
+            {order.payment_method === "credit" && !!order.credit_days && ` · ${order.credit_days} días${order.payment_status === "pending" && order.credit_due_date ? `, págalo a más tardar el ${formatDay(order.credit_due_date)}` : ""}`}
           </Typography>
         </Info>
         {order.notes && <Info title="Tus notas">{order.notes}</Info>}

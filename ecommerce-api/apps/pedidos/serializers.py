@@ -141,6 +141,7 @@ class CheckoutSerializer(serializers.Serializer):
     fulfillment = serializers.ChoiceField(choices=Order.Fulfillment.choices)
     payment_method = serializers.ChoiceField(choices=Order.PaymentMethod.choices)
     address = serializers.IntegerField(required=False, allow_null=True, default=None)
+    credit_days = serializers.IntegerField(required=False, allow_null=True, default=None)
     notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
@@ -190,7 +191,7 @@ class OrderListSerializer(serializers.ModelSerializer):
         fields = (
             "number", "status", "status_display", "fulfillment", "payment_method",
             "payment_status", "total", "item_count", "customer_name", "customer_email",
-            "created_at",
+            "created_at", "credit_days", "credit_due_date",
         )
 
     def get_item_count(self, obj):
@@ -205,11 +206,17 @@ class OrderDetailSerializer(OrderListSerializer):
     class Meta(OrderListSerializer.Meta):
         fields = OrderListSerializer.Meta.fields + (
             "subtotal", "discount_amount", "discount_name", "discount_code", "price_discount_amount", "price_discount_name", "shipping_cost", "customer_phone", "shipping_address", "notes",
-            "paid_at", "can_cancel", "items", "history",
+            "paid_at", "credit_settled_via", "can_cancel", "items", "history",
         )
 
     def get_can_cancel(self, obj):
         return obj.status == Order.Status.PENDING and obj.payment_status != Order.PaymentStatus.PAID
+
+
+class MarkPaidSerializer(serializers.Serializer):
+    """Para pedidos a crédito: con qué liquidó el cliente (se muestra en Pagos)."""
+
+    settled_via = serializers.ChoiceField(choices=["transfer", "cash", "other"], required=False, default="")
 
 
 class StatusChangeSerializer(serializers.Serializer):

@@ -1,6 +1,7 @@
 "use client";
 
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
+import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
 import CategoryOutlined from "@mui/icons-material/CategoryOutlined";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
@@ -55,6 +56,7 @@ const NAV: NavItem[] = [
   { href: "/admin", label: "Inicio", icon: <DashboardOutlined /> },
   { href: "/admin/pedidos", label: "Pedidos", icon: <ReceiptLongOutlined />, section: "orders" },
   { href: "/admin/pagos", label: "Pagos", icon: <CreditCardOutlined />, section: "payments" },
+  { href: "/admin/creditos", label: "Créditos", icon: <EventAvailableOutlined />, section: "credits" },
   { href: "/admin/catalogo/productos", label: "Productos", icon: <Inventory2Outlined />, section: "catalog" },
   { href: "/admin/catalogo/categorias", label: "Categorías", icon: <CategoryOutlined />, section: "catalog" },
   { href: "/admin/clientes", label: "Clientes", icon: <PeopleAltOutlined />, section: "customers" },

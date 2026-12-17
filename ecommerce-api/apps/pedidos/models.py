@@ -65,6 +65,7 @@ class Order(TimeStampedModel):
         CASH = "cash", "Efectivo (al recibir o recoger)"
         TRANSFER = "transfer", "Transferencia"
         CARD = "card", "Tarjeta"
+        CREDIT = "credit", "Crédito"
 
     class PaymentStatus(models.TextChoices):
         PENDING = "pending", "Pendiente"
@@ -83,6 +84,10 @@ class Order(TimeStampedModel):
         "estado del pago", max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING
     )
     paid_at = models.DateTimeField("pagado el", null=True, blank=True)
+    # Solo pedidos a crédito: plazo elegido, fecha límite y cómo terminó pagando el cliente.
+    credit_days = models.PositiveSmallIntegerField("días de crédito", null=True, blank=True)
+    credit_due_date = models.DateField("vence el", null=True, blank=True, db_index=True)
+    credit_settled_via = models.CharField("liquidado con", max_length=10, blank=True, choices=[("transfer", "Transferencia"), ("cash", "Efectivo"), ("other", "Otro")])
 
     # Copia de los datos del cliente y de la dirección al momento de comprar.
     customer_name = models.CharField("nombre", max_length=300)

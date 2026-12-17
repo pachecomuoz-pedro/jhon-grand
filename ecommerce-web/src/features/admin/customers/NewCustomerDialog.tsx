@@ -19,8 +19,9 @@ import { useEffect, useState } from "react";
 import { errorLines, fieldErrors } from "@/shared/api/errors";
 import { generatePassword } from "../team/MemberDialog";
 import { customersApi } from "./api";
+import { CreditSelect } from "./CreditSelect";
 
-const EMPTY = { email: "", first_name: "", last_name: "", phone: "", password: "" };
+const EMPTY = { email: "", first_name: "", last_name: "", phone: "", password: "", credit_days: 0 };
 
 /** Alta de un cliente desde el panel: queda con su cuenta lista, sin que tenga que registrarse. */
 export function NewCustomerDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
@@ -87,6 +88,7 @@ export function NewCustomerDialog({ open, onClose, onCreated }: { open: boolean;
               <TextField label="Nombre(s)" value={form.first_name} onChange={(e) => set({ first_name: e.target.value })} error={!!errors.first_name} helperText={errors.first_name} fullWidth />
               <TextField label="Apellidos" value={form.last_name} onChange={(e) => set({ last_name: e.target.value })} error={!!errors.last_name} helperText={errors.last_name} fullWidth />
             </Stack>
+            <CreditSelect value={form.credit_days} onChange={(d) => set({ credit_days: d })} />
             <TextField label="Teléfono (opcional)" value={form.phone} onChange={(e) => set({ phone: e.target.value })} error={!!errors.phone} helperText={errors.phone} />
             <Stack gap={0.5}>
               <TextField

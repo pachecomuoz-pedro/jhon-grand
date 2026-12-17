@@ -59,7 +59,7 @@ export interface StaffPayment extends Payment {
   refunds: Refund[];
 }
 
-export type PaymentMethodKind = "card" | "transfer" | "cash";
+export type PaymentMethodKind = "card" | "transfer" | "cash" | "credit";
 
 /** Una fila del registro de pagos del panel: tarjeta, transferencia o efectivo. */
 export interface LedgerRow {

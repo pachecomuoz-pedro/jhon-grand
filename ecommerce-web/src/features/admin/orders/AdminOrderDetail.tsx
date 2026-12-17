@@ -12,18 +12,19 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
+import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatAddress, mapsUrl } from "@/features/addresses/format";
-import { FULFILLMENT_LABEL, PAYMENT_LABEL } from "@/features/orders/labels";
+import { FULFILLMENT_LABEL, PAYMENT_LABEL, SETTLED_VIA_LABEL } from "@/features/orders/labels";
 import { OrderItemsCard, OrderTimeline } from "@/features/orders/OrderParts";
 import { StatusChip } from "@/features/orders/StatusChip";
 import type { OrderDetail } from "@/features/orders/types";
 import { errorMessage, errorMessages } from "@/shared/api/errors";
 import { ApiError } from "@/shared/api/http";
 import type { StoreConfig } from "@/shared/config/store-config";
-import { formatDate } from "@/shared/lib/date";
+import { formatDate, formatDay } from "@/shared/lib/date";
 import { OrderPayments } from "@/features/admin/payments/OrderPayments";
 import { adminOrdersApi } from "./api";
 import { PaymentChip } from "./AdminOrdersList";
@@ -47,6 +48,7 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
+  const [settledVia, setSettledVia] = useState("transfer");
   const [pending, setPending] = useState<StatusAction | "paid" | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,7 +67,7 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
     if (!pending) return;
     setBusy(true);
     try {
-      setOrder(pending === "paid" ? await adminOrdersApi.markPaid(number) : await adminOrdersApi.setStatus(number, pending.status, note.trim()));
+      setOrder(pending === "paid" ? await adminOrdersApi.markPaid(number, order?.payment_method === "credit" ? settledVia : undefined) : await adminOrdersApi.setStatus(number, pending.status, note.trim()));
       setPending(null);
     } catch (e) {
       setProblems(errorMessages(e));
@@ -140,7 +142,10 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
             </Info>
             <Info title="Pago">
               {PAYMENT_LABEL[order.payment_method]}
-              <Sub>{order.paid_at ? `Pagado el ${formatDate(order.paid_at)}` : order.payment_method === "cash" ? "Se cobra al entregar" : order.payment_method === "card" ? "Esperando el pago con tarjeta" : "Esperando la transferencia"}</Sub>
+              <Sub>{order.paid_at ? `Pagado el ${formatDate(order.paid_at)}` : order.payment_method === "cash" ? "Se cobra al entregar" : order.payment_method === "card" ? "Esperando el pago con tarjeta" : order.payment_method === "credit" ? "Crédito pendiente de cobro" : "Esperando la transferencia"}</Sub>
+              {order.payment_method === "credit" && order.credit_days && (
+                <Sub>Plazo de {order.credit_days} días · vence el {order.credit_due_date ? formatDay(order.credit_due_date) : "—"}{order.credit_settled_via ? ` · liquidado con ${SETTLED_VIA_LABEL[order.credit_settled_via].toLowerCase()}` : ""}</Sub>
+              )}
             </Info>
             {order.payment_method === "card" && <OrderPayments number={order.number} currency={store.currency} version={order.payment_status + order.status} />}
             {order.notes && <Info title="Notas del cliente">{order.notes}</Info>}
@@ -152,7 +157,19 @@ export function AdminOrderDetail({ number, store }: { number: string; store: Sto
         <DialogTitle>{dialogTitle}</DialogTitle>
         <DialogContent>
           {pending === "paid" ? (
-            <Typography color="text.secondary">Confirma que ya recibiste el pago de este pedido.</Typography>
+            <>
+              <Typography color="text.secondary">Confirma que ya recibiste el pago de este pedido.</Typography>
+              {order.payment_method === "credit" && (
+                <>
+                  <Typography color="text.secondary" sx={{ mt: 1 }}>Al marcarlo pagado sale de «Créditos» y pasa a «Pagos» con la etiqueta de crédito.</Typography>
+                  <TextField select fullWidth size="small" label="¿Cómo pagó el cliente?" value={settledVia} onChange={(e) => setSettledVia(e.target.value)} sx={{ mt: 2 }}>
+                    <MenuItem value="transfer">Transferencia</MenuItem>
+                    <MenuItem value="cash">Efectivo</MenuItem>
+                    <MenuItem value="other">Otro</MenuItem>
+                  </TextField>
+                </>
+              )}
+            </>
           ) : (
             <>
               {pending && pending.danger && <Alert severity="warning" sx={{ mb: 2 }}>Las existencias regresarán al inventario. No se puede deshacer.</Alert>}

@@ -158,6 +158,7 @@ export function CustomersAdmin({ currency }: { currency: string }) {
                           <Chip size="small" label={c.segment_label} color={SEGMENT_CHIP[c.segment].color} variant="outlined" />
                           {c.abandoned_cart && <Chip size="small" label="Carrito abandonado" color="warning" variant="outlined" />}
                           {!c.is_active && <Chip size="small" label="Desactivado" color="error" variant="outlined" />}
+                          {c.credit_days > 0 && <Chip size="small" label={`Crédito ${c.credit_days} d`} color="secondary" variant="outlined" />}
                         </Stack>
                       </TableCell>
                       <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>

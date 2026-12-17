@@ -7,9 +7,11 @@ import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
 import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
 import AccountBalanceOutlined from "@mui/icons-material/AccountBalanceOutlined";
 import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
+import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import StorefrontOutlined from "@mui/icons-material/StorefrontOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Divider from "@mui/material/Divider";
@@ -52,7 +54,9 @@ function Section({ step, title, children }: { step: number; title: string; child
 
 export function CheckoutView({ store }: { store: StoreConfig }) {
   const router = useRouter();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const creditOptions = user?.credit_options ?? [];
+  const [creditDays, setCreditDays] = useState<number | null>(null);
   const { lines, subtotal, discountAmount, cart, hasIssues, loading, setCart, reload } = useCart();
   const { currency, modules, checkout, contact } = store;
 
@@ -113,7 +117,7 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
     setBusy(true);
     setProblems([]);
     try {
-      const order = await ordersApi.checkout({ fulfillment, payment_method: payment, address: delivery ? addressId : null, notes: notes.trim() });
+      const order = await ordersApi.checkout({ fulfillment, payment_method: payment, credit_days: payment === "credit" ? (creditDays ?? creditOptions[0] ?? null) : null, address: delivery ? addressId : null, notes: notes.trim() });
       placed.current = true;
       setCart({ items: [], item_count: 0, subtotal: "0.00", discount: null, price_discount: null, coupon_code: "", coupon_error: "", has_issues: false }); // el servidor ya vació el carrito
       // Con tarjeta el pedido queda pendiente de pago: se sigue a la pantalla de Stripe.
@@ -213,6 +217,27 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
                 title="Transferencia"
                 description="La tienda marcará tu pedido como pagado cuando reciba la transferencia."
               />
+              {creditOptions.length > 0 && (
+                <Box>
+                  <OptionCard
+                    selected={payment === "credit"}
+                    onSelect={() => { setPayment("credit"); setCreditDays((d) => d ?? creditOptions[0]); }}
+                    icon={<EventAvailableOutlined />}
+                    title="Crédito"
+                    description={creditOptions.length === 1
+                      ? `Tienes ${creditOptions[0]} días de crédito. ¿Quieres usarlo? Pagas hasta ${creditOptions[0]} días después de tu compra.`
+                      : "Compra hoy y paga después: elige el plazo que más te convenga."}
+                  />
+                  {payment === "credit" && creditOptions.length > 1 && (
+                    <Stack direction="row" gap={1} sx={{ mt: 1.5, pl: 1 }} flexWrap="wrap" role="radiogroup" aria-label="Plazo de crédito">
+                      {creditOptions.map((d) => (
+                        <Chip key={d} label={`${d} días`} clickable color={(creditDays ?? creditOptions[0]) === d ? "primary" : "default"}
+                          variant={(creditDays ?? creditOptions[0]) === d ? "filled" : "outlined"} onClick={() => setCreditDays(d)} role="radio" aria-checked={(creditDays ?? creditOptions[0]) === d} />
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              )}
               {checkout.card?.enabled && (
                 <OptionCard
                   selected={payment === "card"}

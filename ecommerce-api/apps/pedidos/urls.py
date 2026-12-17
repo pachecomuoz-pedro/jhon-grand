@@ -16,5 +16,6 @@ urlpatterns = [
     path("cart/coupon/", views.CartCouponView.as_view(), name="cart-coupon"),
     path("cart/merge/", views.CartMergeView.as_view(), name="cart-merge"),
     path("checkout/", views.CheckoutView.as_view(), name="checkout"),
+    path("admin/credits/", views.CreditListView.as_view(), name="staff-credits"),
     path("admin/stats/", stats.StatsView.as_view(), name="staff-stats"),
 ] + router.urls

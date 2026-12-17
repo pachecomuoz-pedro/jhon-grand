@@ -39,6 +39,7 @@ const METHODS = [
   { value: "card", label: "Tarjeta" },
   { value: "transfer", label: "Transferencia" },
   { value: "cash", label: "Efectivo" },
+  { value: "credit", label: "Crédito" },
 ];
 
 const STATUSES = [
@@ -132,7 +133,7 @@ export function PaymentsAdmin({ currency }: { currency: string }) {
                         <Link href={`/admin/pedidos/${p.order_number}`} onClick={(e) => e.stopPropagation()} sx={{ fontWeight: 700 }}>{p.order_number}</Link>
                       </TableCell>
                       <TableCell>
-                        <Chip size="small" variant="outlined" label={p.method_display} />
+                        <Chip size="small" variant={p.method === "credit" ? "filled" : "outlined"} color={p.method === "credit" ? "secondary" : "default"} label={p.method_display} />
                         {p.detail && <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>{p.detail}</Typography>}
                       </TableCell>
                       <TableCell>

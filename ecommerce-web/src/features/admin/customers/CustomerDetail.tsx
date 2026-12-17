@@ -21,7 +21,9 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "@/shared/api/errors";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { customersApi } from "./api";
+import { CreditSelect } from "./CreditSelect";
 import { SEGMENT_CHIP, type CustomerAddress, type CustomerDetail as Detail } from "./types";
 import { MONO_STACK } from "@/shared/theme/fontStack";
 
@@ -43,6 +45,9 @@ function addressLines(a: CustomerAddress) {
 export function CustomerDetail({ id, currency }: { id: number; currency: string }) {
   const [c, setC] = useState<Detail | null>(null);
   const [error, setError] = useState("");
+  const { user } = useAuth();
+  const [creditError, setCreditError] = useState("");
+  const canEditCredit = !!user?.roles.includes("Administrador");
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -82,6 +87,19 @@ export function CustomerDetail({ id, currency }: { id: number; currency: string 
             <Typography><b>Cliente desde:</b> {formatDate(c.joined)}</Typography>
             <Typography><b>Primera compra:</b> {s.first_order_at ? formatDate(s.first_order_at) : "Aún no compra"}</Typography>
             <Typography><b>Acepta promociones:</b> {c.accepts_marketing ? "Sí" : "No"}</Typography>
+            <Box sx={{ mt: 0.5 }}>
+              {canEditCredit ? (
+                <>
+                  <CreditSelect value={c.credit_days} onChange={async (d) => {
+                    setCreditError("");
+                    try { setC(await customersApi.setCredit(id, d)); } catch (e) { setCreditError(errorMessage(e, "No se pudo guardar el crédito.")); }
+                  }} />
+                  {creditError && <Typography color="error" variant="caption">{creditError}</Typography>}
+                </>
+              ) : (
+                <Typography><b>Crédito:</b> {c.credit_days ? `hasta ${c.credit_days} días` : "Sin crédito"}</Typography>
+              )}
+            </Box>
             <Typography><b>Pago favorito:</b> {s.favorite_payment ?? "—"}</Typography>
             {c.cart_items > 0 && <Typography><b>Carrito:</b> {c.cart_items} {c.cart_items === 1 ? "producto" : "productos"} sin comprar</Typography>}
           </Stack>

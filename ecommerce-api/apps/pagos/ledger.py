@@ -7,8 +7,9 @@ from apps.pedidos.models import Order
 from .models import Payment
 
 PAGE_SIZE = settings.REST_FRAMEWORK.get("PAGE_SIZE", 20)
-CARD, CASH, TRANSFER = "card", "cash", "transfer"
-METHOD_LABELS = {CARD: "Tarjeta", CASH: "Efectivo", TRANSFER: "Transferencia"}
+CARD, CASH, TRANSFER, CREDIT = "card", "cash", "transfer", "credit"
+METHOD_LABELS = {CARD: "Tarjeta", CASH: "Efectivo", TRANSFER: "Transferencia", CREDIT: "Crédito"}
+SETTLED_LABELS = {"transfer": "Transferencia", "cash": "Efectivo", "other": "Otro"}
 
 # Estado del filtro → estados de tarjeta / estado de pago del pedido (transferencia y efectivo).
 CARD_STATUS_ALIASES = {"pending": [Payment.Status.REQUIRES_PAYMENT_METHOD, Payment.Status.REQUIRES_ACTION, Payment.Status.PROCESSING]}
@@ -25,8 +26,12 @@ ORDER_STATUS = {
 def _orders(params):
     if params.get("method") == CARD:
         return Order.objects.none()
-    qs = Order.objects.filter(payment_method__in=[Order.PaymentMethod.CASH, Order.PaymentMethod.TRANSFER])
-    if params.get("method") in (CASH, TRANSFER):
+    # Un pedido a crédito entra aquí solo cuando ya se pagó (o se reembolsó): mientras se debe vive en «Créditos».
+    qs = Order.objects.filter(
+        Q(payment_method__in=[Order.PaymentMethod.CASH, Order.PaymentMethod.TRANSFER])
+        | Q(payment_method=Order.PaymentMethod.CREDIT, payment_status__in=[Order.PaymentStatus.PAID, Order.PaymentStatus.REFUNDED])
+    )
+    if params.get("method") in (CASH, TRANSFER, CREDIT):
         qs = qs.filter(payment_method=params["method"])
     if params.get("order"):
         qs = qs.filter(number=params["order"])
@@ -50,7 +55,7 @@ def _orders(params):
 
 
 def _cards(params, base):
-    if params.get("method") in (CASH, TRANSFER):
+    if params.get("method") in (CASH, TRANSFER, CREDIT):
         return base.none()
     qs = base
     status = params.get("status")
@@ -60,6 +65,15 @@ def _cards(params, base):
     from .views import filter_payments
 
     return filter_payments(qs, params)
+
+
+def _credit_detail(o):
+    if o.payment_method != Order.PaymentMethod.CREDIT:
+        return ""
+    text = f"Crédito a {o.credit_days} días" if o.credit_days else "Crédito"
+    if o.credit_settled_via:
+        text += f" · liquidado con {SETTLED_LABELS[o.credit_settled_via].lower()}"
+    return text
 
 
 def _order_row(o):
@@ -84,7 +98,7 @@ def _order_row(o):
         "status": status,
         "status_display": label,
         "refunded_amount": "0.00",
-        "detail": "",
+        "detail": _credit_detail(o),
         "created_at": o.created_at,
         "paid_at": o.paid_at,
         "payment": None,
