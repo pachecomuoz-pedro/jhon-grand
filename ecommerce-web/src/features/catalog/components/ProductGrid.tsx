@@ -6,7 +6,7 @@ export function ProductGrid({ products, currency }: { products: ProductListItem[
   return (
     <Box sx={{ display: "grid", gap: { xs: 1.5, md: 2.5 }, gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" } }}>
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} currency={currency} />
+        <ProductCard key={`${p.id}-${p.variant_id ?? 0}`} product={p} currency={currency} />
       ))}
     </Box>
   );

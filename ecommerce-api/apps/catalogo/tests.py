@@ -807,3 +807,31 @@ class SuggestVariantsTests(TestCase):
         self.v[("600 mg", "10 cápsulas")].__class__.objects.filter(pk=self.v[("600 mg", "10 cápsulas")].pk).update(is_active=False)
         labels = [r["variant_label"] for r in self.rows("actron")]
         self.assertNotIn("600 mg 10 cápsulas", labels)
+
+
+class VariantCardsTests(TestCase):
+    """/products/variant-cards/: una tarjeta por variante en la página de búsqueda."""
+
+    URL = "/api/catalogo/products/variant-cards/"
+
+    def setUp(self):
+        SuggestVariantsTests.setUp(self)
+
+    def rows(self, q):
+        return self.client.get(self.URL, {"search": q}).json()["results"]
+
+    def test_each_variant_is_a_card_with_its_own_price(self):
+        rows = [r for r in self.rows("actron") if r["slug"] == self.actron.slug]
+        self.assertEqual([r["variant_label"] for r in rows], ["400 mg 10 cápsulas", "400 mg 30 cápsulas", "600 mg 10 cápsulas"])
+        self.assertEqual([(r["min_price"], r["max_price"]) for r in rows], [("50.00", "50.00"), ("120.00", "120.00"), ("80.00", "80.00")])
+
+    def test_count_reflects_cards(self):
+        data = self.client.get(self.URL, {"search": "actron"}).json()
+        self.assertEqual(data["count"], 3)
+
+    def test_product_without_options_is_one_plain_card(self):
+        rows = self.rows("actifed")
+        self.assertEqual([(r["name"], r["variant_id"]) for r in rows], [("Actifed", None)])
+
+    def test_typing_the_variant_narrows(self):
+        self.assertEqual([r["variant_label"] for r in self.rows("actron 600")], ["600 mg 10 cápsulas"])

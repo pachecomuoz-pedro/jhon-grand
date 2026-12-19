@@ -36,6 +36,9 @@ export interface ProductListItem {
   is_featured: boolean;
   cold_chain: boolean;
   promotions: PromoBadge[];
+  /** Solo en las tarjetas de la búsqueda: cada variante es su propia tarjeta. */
+  variant_id?: number | null;
+  variant_label?: string;
 }
 
 export interface Variant {

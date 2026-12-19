@@ -12,7 +12,7 @@ import type { ProductListItem } from "../types";
 export function ProductCard({ product, currency }: { product: ProductListItem; currency: string }) {
   return (
     <Card sx={{ height: "100%", transition: "box-shadow .2s", "&:hover": { boxShadow: 3 } }}>
-      <CardActionArea href={`/producto/${product.slug}`} sx={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start" }}>
+      <CardActionArea href={product.variant_id ? `/producto/${product.slug}?variante=${product.variant_id}` : `/producto/${product.slug}`} sx={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start" }}>
         <Box sx={{ position: "relative", aspectRatio: "1 / 1", bgcolor: "background.subtle" }}>
           {product.image ? (
             <Box component="img" src={product.image} alt={product.name} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: product.in_stock ? 1 : 0.5 }} />
@@ -33,7 +33,7 @@ export function ProductCard({ product, currency }: { product: ProductListItem; c
         <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 0.5, flex: 1 }}>
           {product.brand && <Typography variant="caption" color="text.secondary">{product.brand}</Typography>}
           <Typography variant="body2" sx={{ fontWeight: 600, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", minHeight: "2.6em" }}>
-            {product.name}
+            {product.name}{product.variant_label ? ` ${product.variant_label}` : ""}
           </Typography>
           <Box sx={{ mt: "auto", pt: 0.5 }}>
             <Price min={product.min_price} max={product.max_price} promo={product.promo_min_price} currency={currency} />

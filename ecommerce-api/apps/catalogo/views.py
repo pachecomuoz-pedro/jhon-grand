@@ -14,6 +14,7 @@ from apps.core.utils import file_url
 from . import search as fuzzy
 from .models import Category, Product, ProductImage, ProductVariant, StockMovement
 from .serializers import (
+    live_promos,
     CategoryPublicSerializer,
     CategorySerializer,
     ProductDetailSerializer,
@@ -119,6 +120,51 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
         if fuzzy_order is not None and not params.get("ordering"):
             return qs.annotate(_rank=fuzzy_order).order_by("_rank", "id")
         return qs.order_by(self.ORDERINGS.get(params.get("ordering"), "name"), "id")
+
+    @action(detail=False, url_path="variant-cards")
+    def variant_cards(self, request):
+        """GET /products/variant-cards/?search=actron → una tarjeta por variante (para la página de búsqueda).
+
+        Acepta los mismos filtros que el listado. Si lo escrito también nombra la variante («actron 400»), de cada
+        producto solo salen las que coinciden. Un producto sin opciones sale una sola vez. Cada fila trae
+        `variant_id` y `variant_label` para abrir el producto con esa variante ya elegida.
+        """
+        from apps.promociones import services as promos
+
+        products = list(self.filter_queryset(self.get_queryset()))
+        context = self.get_serializer_context()
+        listed = {d["id"]: d for d in ProductListSerializer(products, many=True, context=context).data}
+        live = live_promos(context)
+        q_tokens = fuzzy.tokens(request.query_params.get("search", ""))
+        request_obj = context.get("request")
+        rows = []
+        for product in products:
+            d = listed[product.id]
+            variants = [v for v in product.variants.all() if v.is_active]
+            with_options = [v for v in variants if v.options]
+            if not with_options:
+                rows.append({**d, "variant_id": None, "variant_label": ""})
+                continue
+            scored = [(fuzzy.variant_matches(q_tokens, v.label), v) for v in with_options]
+            best = max(score for score, _ in scored)
+            chosen = [v for score, v in scored if score > 0] if best > 0 else [v for _, v in scored]
+            images = list(product.images.all())
+            for v in chosen:
+                own = next((i for i in images if i.variant_id == v.pk), None)
+                promo = promos.promo_price(v.price, promos.best_percent(product, live, v))
+                rows.append({
+                    **d,
+                    "image": file_url(request_obj, own.image) if own else d["image"],
+                    "min_price": str(v.price), "max_price": str(v.price),
+                    "promo_min_price": str(promo) if promo is not None else None,
+                    "promo_max_price": str(promo) if promo is not None else None,
+                    "in_stock": v.in_stock,
+                    "promotions": [b for b in d["promotions"] if b["variant_ids"] is None or v.pk in b["variant_ids"]],
+                    "variant_id": v.pk,
+                    "variant_label": " ".join(v.options.values()),
+                })
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(page)
 
     @action(detail=False, url_path="suggest")
     def suggest(self, request):

@@ -14,6 +14,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       title={query.search ? `Resultados para «${query.search}»` : "Buscar"}
       query={query}
       currency={store.currency}
+      byVariant
     />
   );
 }

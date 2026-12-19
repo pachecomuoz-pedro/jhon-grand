@@ -3,7 +3,7 @@ import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { getProducts } from "../server";
+import { getProducts, getVariantCards } from "../server";
 import { PAGE_SIZE, type ProductQuery } from "../types";
 import { ListingPagination } from "./ListingPagination";
 import { ListingToolbar } from "./ListingToolbar";
@@ -12,8 +12,8 @@ import { ProductGrid } from "./ProductGrid";
 const visuallyHidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 
 /** Listado reutilizable (todos, por categoría, búsqueda): lo único que cambia es el título y el filtro fijo. */
-export async function ProductListing({ title, subtitle, query, currency, above, heading }: { title: string; subtitle?: string; query: ProductQuery; currency: string; above?: ReactNode; heading?: ReactNode }) {
-  const data = await getProducts(query);
+export async function ProductListing({ title, subtitle, query, currency, above, heading, byVariant }: { byVariant?: boolean; title: string; subtitle?: string; query: ProductQuery; currency: string; above?: ReactNode; heading?: ReactNode }) {
+  const data = await (byVariant ? getVariantCards(query) : getProducts(query));
   const page = Math.max(1, Number(query.page) || 1);
   return (
     <Container maxWidth={false} sx={{ maxWidth: "1280px !important", py: { xs: 3, md: 5 } }}>

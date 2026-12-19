@@ -24,6 +24,12 @@ export async function getProducts(query: ProductQuery = {}): Promise<Paginated<P
   return (await serverGet<Paginated<ProductListItem>>(`${BASE}/products/`, { ...query })) ?? empty;
 }
 
+/** Búsqueda: una tarjeta por variante («Actron 400 mg 10 cápsulas»), no por producto. */
+export async function getVariantCards(query: ProductQuery = {}): Promise<Paginated<ProductListItem>> {
+  const empty: Paginated<ProductListItem> = { count: 0, next: null, previous: null, results: [] };
+  return (await serverGet<Paginated<ProductListItem>>(`${BASE}/products/variant-cards/`, { ...query })) ?? empty;
+}
+
 export const getProduct = (slug: string) => serverGet<ProductDetail>(`${BASE}/products/${encodeURIComponent(slug)}/`);
 
 /** Toma de la URL solo los filtros que el API entiende (y descarta el resto). */
