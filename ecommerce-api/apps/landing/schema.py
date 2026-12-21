@@ -106,7 +106,7 @@ SECTIONS = [
         "help": "Un video para presentar la empresa (oculta por defecto hasta que subas uno).",
         "fields": [
             text("title", "Título", 100),
-            textarea("subtitle", "Subtítulo", 240),
+            textarea("subtitle", "Subtítulo", 350),
             video("video", "Video"),
             image("poster", "Imagen de portada del video (opcional)"),
         ],
