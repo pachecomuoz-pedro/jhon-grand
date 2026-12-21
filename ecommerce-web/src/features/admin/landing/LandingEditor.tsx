@@ -30,7 +30,6 @@ function SectionPanel({ schema, section, onSaved, onToggle, onReset, move, expan
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  console.log("SCHEMA", schema, "SECTION", section);
 
   // Si el servidor devuelve otro contenido (guardar, restaurar), el borrador se alinea.
   useEffect(() => { setDraft(section.data); setDirty(false); }, [section.data]);
