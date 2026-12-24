@@ -16,7 +16,7 @@ export function ProductRow({ title, href, products, currency }: { title: string;
       </Stack>
       <Box sx={{ display: "flex", gap: 2, overflowX: "auto", scrollSnapType: "x proximity", pb: 1.5, mx: { xs: -2, md: 0 }, px: { xs: 2, md: 0 } }}>
         {products.map((p) => (
-          <Box key={p.id} sx={{ flex: "0 0 auto", width: { xs: 160, sm: 200, md: 220 }, scrollSnapAlign: "start" }}>
+          <Box key={`${p.id}-${p.variant_id ?? 0}`} sx={{ flex: "0 0 auto", width: { xs: 160, sm: 200, md: 220 }, scrollSnapAlign: "start" }}>
             <ProductCard product={p} currency={currency} />
           </Box>
         ))}

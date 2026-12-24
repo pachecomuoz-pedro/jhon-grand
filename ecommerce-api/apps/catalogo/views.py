@@ -107,10 +107,11 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
                 ranked = [e["id"] for e in fuzzy.rank(text)]
                 qs = qs.filter(id__in=ranked)
                 fuzzy_order = Case(*[When(id=pk, then=Value(i)) for i, pk in enumerate(ranked)], default=Value(len(ranked)), output_field=IntegerField())
-        if (low := _decimal_param(self.request, "min_price")) is not None:
-            qs = qs.filter(min_price__gte=low)
-        if (high := _decimal_param(self.request, "max_price")) is not None:
-            qs = qs.filter(min_price__lte=high)
+        if not getattr(self, "_variant_mode", False):  # por variante, el precio se filtra tarjeta por tarjeta
+            if (low := _decimal_param(self.request, "min_price")) is not None:
+                qs = qs.filter(min_price__gte=low)
+            if (high := _decimal_param(self.request, "max_price")) is not None:
+                qs = qs.filter(min_price__lte=high)
         if related := params.get("related_to"):
             # Mismos principios activos que el producto indicado (sin incluirlo a él).
             base = Product.objects.filter(slug=related).values_list("active_substance", flat=True).first()
@@ -123,7 +124,7 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, url_path="variant-cards")
     def variant_cards(self, request):
-        """GET /products/variant-cards/?search=actron → una tarjeta por variante (para la página de búsqueda).
+        """GET /products/variant-cards/?search=actron → una tarjeta por variante (listados, búsqueda y filas del inicio).
 
         Acepta los mismos filtros que el listado. Si lo escrito también nombra la variante («actron 400»), de cada
         producto solo salen las que coinciden. Un producto sin opciones sale una sola vez. Cada fila trae
@@ -131,7 +132,9 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
         """
         from apps.promociones import services as promos
 
+        self._variant_mode = True
         products = list(self.filter_queryset(self.get_queryset()))
+        low, high = _decimal_param(request, "min_price"), _decimal_param(request, "max_price")
         context = self.get_serializer_context()
         listed = {d["id"]: d for d in ProductListSerializer(products, many=True, context=context).data}
         live = live_promos(context)
@@ -163,6 +166,13 @@ class ProductPublicViewSet(viewsets.ReadOnlyModelViewSet):
                     "variant_id": v.pk,
                     "variant_label": " ".join(v.options.values()),
                 })
+        if low is not None:
+            rows = [r for r in rows if Decimal(r["min_price"]) >= low]
+        if high is not None:
+            rows = [r for r in rows if Decimal(r["min_price"]) <= high]
+        ordering = request.query_params.get("ordering")
+        if ordering in ("price", "-price"):  # entre variantes, de la más barata a la más cara (o al revés)
+            rows.sort(key=lambda r: Decimal(r["min_price"]), reverse=ordering == "-price")
         page = self.paginate_queryset(rows)
         return self.get_paginated_response(page)
 

@@ -2,7 +2,7 @@ import Container from "@mui/material/Container";
 import { BannerCarousel } from "@/features/catalog/components/BannerCarousel";
 import { CategoryMenu } from "@/features/catalog/components/CategoryMenu";
 import { ProductRow } from "@/features/catalog/components/ProductRow";
-import { getCategories, getProducts, getRootCategories } from "@/features/catalog/server";
+import { getCategories, getRootCategories, getVariantCards } from "@/features/catalog/server";
 import { Benefits } from "@/features/store-shell/Benefits";
 import { getStoreConfig } from "@/shared/api/config";
 
@@ -11,8 +11,8 @@ export default async function Home() {
     getStoreConfig(),
     getRootCategories(),
     getCategories(),
-    getProducts({ featured: "1" }),
-    getProducts({ ordering: "newest" }),
+    getVariantCards({ featured: "1" }),
+    getVariantCards({ ordering: "newest" }),
   ]);
   return (
     <Container maxWidth={false} sx={{ maxWidth: "1280px !important", py: { xs: 2, md: 3 } }}>

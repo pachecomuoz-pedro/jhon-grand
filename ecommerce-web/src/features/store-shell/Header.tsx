@@ -8,7 +8,7 @@ import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { CartButton } from "@/features/cart/CartButton";
 import type { Category } from "@/features/catalog/types";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
-import { HomeButton } from "@/features/landing/HomeButton";
+import { HomeButton } from "./HomeButton";
 import type { StoreConfig } from "@/shared/config/store-config";
 import { formatMoney } from "@/shared/lib/money";
 import { DarkSurface } from "@/shared/theme/DarkSurface";

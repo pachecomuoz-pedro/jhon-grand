@@ -22,7 +22,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { newRow, rowLabel, type ProductForm, type VariantRow } from "./form";
 
 interface Props {
@@ -45,6 +45,8 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
   const [genError, setGenError] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const hasAxes = optionNames.length > 0;
+  const [axisHint, setAxisHint] = useState(false);
+  const axisRef = useRef<HTMLInputElement>(null);
 
   function addAxis() {
     const name = axis.trim();
@@ -107,7 +109,7 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
           {optionNames.map((n) => <Chip key={n} label={n} onDelete={disabled ? undefined : () => removeAxis(n)} />)}
           <TextField
-            size="small" placeholder="Ej. Talla" value={axis} disabled={disabled}
+            size="small" placeholder="Ej. Talla" value={axis} disabled={disabled} inputRef={axisRef}
             onChange={(e) => setAxis(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAxis(); } }}
             sx={{ width: 160 }}
@@ -115,6 +117,12 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
           <Button onClick={addAxis} startIcon={<AddIcon />} color="inherit" disabled={disabled || !axis.trim()}>Agregar opción</Button>
         </Stack>
       </Box>
+
+      {axisHint && !hasAxes && (
+        <Alert severity="info" onClose={() => setAxisHint(false)}>
+          Para tener varias variantes primero agrega una <b>opción</b> (por ejemplo «Presentación» o «Concentración») en el cuadro de arriba y luego presiona «Agregar variante».
+        </Alert>
+      )}
 
       {/* 2. Generador de combinaciones */}
       {hasAxes && (
@@ -138,11 +146,16 @@ export function VariantsEditor({ form, onChange, onDeleteSaved, onAdjustStock, d
       <Box>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
           <Typography variant="h4">Variantes ({rows.length})</Typography>
-          {hasAxes && (
-            <Button startIcon={<AddIcon />} color="inherit" size="small" disabled={disabled} onClick={() => onChange({ rows: [...rows, newRow(optionNames, { price: rows[0]?.price ?? "", description: rows[0]?.description ?? "", vatRate: rows[0]?.vatRate ?? "", unitsPerCase: rows[0]?.unitsPerCase ?? "" })] })}>
-              Agregar variante
-            </Button>
-          )}
+          <Button
+            startIcon={<AddIcon />} variant="contained" color="success" size="large" disabled={disabled}
+            sx={{ fontWeight: 800, px: 3, boxShadow: 3 }}
+            onClick={() => {
+              if (!hasAxes) { setAxisHint(true); axisRef.current?.focus(); axisRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+              onChange({ rows: [...rows, newRow(optionNames, { price: rows[0]?.price ?? "", description: rows[0]?.description ?? "", vatRate: rows[0]?.vatRate ?? "", unitsPerCase: rows[0]?.unitsPerCase ?? "" })] });
+            }}
+          >
+            Agregar variante
+          </Button>
         </Stack>
         <TableContainer sx={{ border: 1, borderColor: "divider", borderRadius: 3 }}>
           <Table size="small" sx={{ minWidth: 760 + optionNames.length * 140 }}>

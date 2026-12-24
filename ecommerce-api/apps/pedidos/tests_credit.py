@@ -32,11 +32,12 @@ class CreditTests(OrdersBase):
         c.force_authenticate(user)
         return c
 
-    def test_options_are_cumulative(self):
+    def test_option_is_exactly_the_granted_term(self):
         self.assertEqual(credit_options(0), [])
         self.assertEqual(credit_options(15), [15])
-        self.assertEqual(credit_options(30), [15, 30])
-        self.assertEqual(credit_options(60), [15, 30, 60])
+        self.assertEqual(credit_options(30), [30])
+        self.assertEqual(credit_options(60), [60])
+        self.assertEqual(credit_options(45), [])
 
     def test_no_credit_cannot_use_it(self):
         services.add_to_cart(self.customer, self.milk, 1)
@@ -57,13 +58,13 @@ class CreditTests(OrdersBase):
         self.assertEqual(order.credit_due_date, timezone.localdate() + timedelta(days=15))
         self.assertEqual(order.payment_status, Order.PaymentStatus.PENDING)
 
-    def test_several_options_require_choice(self):
+    def test_only_the_exact_term_is_allowed(self):
         self.grant(60)
         services.add_to_cart(self.customer, self.milk, 1)
         with self.assertRaises(OrderError):
-            services.create_order(self.customer, fulfillment=F.PICKUP, payment_method=M.CREDIT)
-        order = services.create_order(self.customer, fulfillment=F.PICKUP, payment_method=M.CREDIT, credit_days=30)
-        self.assertEqual(order.credit_days, 30)
+            services.create_order(self.customer, fulfillment=F.PICKUP, payment_method=M.CREDIT, credit_days=30)
+        order = services.create_order(self.customer, fulfillment=F.PICKUP, payment_method=M.CREDIT)
+        self.assertEqual(order.credit_days, 60)
 
     def test_delivery_does_not_mark_credit_paid(self):
         self.grant(15)
@@ -76,7 +77,7 @@ class CreditTests(OrdersBase):
     def test_me_exposes_options_and_checkout_api(self):
         self.grant(30)
         c = self.api(self.customer)
-        self.assertEqual(c.get("/api/auth/me/").json()["credit_options"], [15, 30])
+        self.assertEqual(c.get("/api/auth/me/").json()["credit_options"], [30])
         services.add_to_cart(self.customer, self.milk, 1)
         r = c.post("/api/pedidos/checkout/", {"fulfillment": "pickup", "payment_method": "credit", "credit_days": 30}, format="json")
         self.assertEqual(r.status_code, 201, r.content)

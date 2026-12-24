@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductView } from "@/features/catalog/components/ProductView";
 import { ProductRow } from "@/features/catalog/components/ProductRow";
-import { getProduct, getProducts } from "@/features/catalog/server";
+import { getProduct, getVariantCards } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ variante?: string }> };
@@ -29,7 +29,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const [store, product, related] = await Promise.all([
     getStoreConfig(),
     getProduct(slug),
-    getProducts({ related_to: slug }),
+    getVariantCards({ related_to: slug }),
   ]);
   if (!product) notFound();
   const low = product.promo_min_price ?? product.min_price;

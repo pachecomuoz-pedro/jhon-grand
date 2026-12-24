@@ -97,7 +97,7 @@ export function CustomerDetail({ id, currency }: { id: number; currency: string 
                   {creditError && <Typography color="error" variant="caption">{creditError}</Typography>}
                 </>
               ) : (
-                <Typography><b>Crédito:</b> {c.credit_days ? `hasta ${c.credit_days} días` : "Sin crédito"}</Typography>
+                <Typography><b>Crédito:</b> {c.credit_days ? `${c.credit_days} días` : "Sin crédito"}</Typography>
               )}
             </Box>
             <Typography><b>Pago favorito:</b> {s.favorite_payment ?? "—"}</Typography>

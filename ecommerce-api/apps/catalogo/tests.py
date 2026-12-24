@@ -835,3 +835,13 @@ class VariantCardsTests(TestCase):
 
     def test_typing_the_variant_narrows(self):
         self.assertEqual([r["variant_label"] for r in self.rows("actron 600")], ["600 mg 10 cápsulas"])
+
+    def test_price_filter_and_ordering_apply_per_variant(self):
+        data = self.client.get(self.URL, {"search": "actron", "min_price": "60", "ordering": "-price"}).json()
+        self.assertEqual([r["min_price"] for r in data["results"]], ["120.00", "80.00"])
+        data = self.client.get(self.URL, {"search": "actron", "max_price": "60"}).json()
+        self.assertEqual([r["min_price"] for r in data["results"]], ["50.00"])
+
+    def test_listing_without_search_expands_all(self):
+        data = self.client.get(self.URL).json()
+        self.assertEqual(data["count"], 4)  # 3 variantes de Actron + Actifed
