@@ -9,7 +9,7 @@ export interface StoreConfig {
   favicon: string | null;
   currency: "MXN" | "USD";
   contact: { email: string; phone: string; whatsapp: string; address: string; hours: string; serviceArea: string };
-  seo: { homeTitle: string; homeDescription: string; catalogTitle: string; catalogDescription: string; categorySuffix: string; image: string | null };
+  seo: { homeTitle: string; homeDescription: string; catalogTitle: string; catalogDescription: string; categorySuffix: string; image: string | null; analyticsId: string; searchConsole: string };
   social: { facebook: string; instagram: string; tiktok: string };
   theme: ThemeConfig;
   modules: {
@@ -69,7 +69,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   favicon: null,
   currency: "MXN",
   contact: { email: "", phone: "", whatsapp: "", address: "", hours: "", serviceArea: "" },
-  seo: { homeTitle: "", homeDescription: "", catalogTitle: "", catalogDescription: "", categorySuffix: "", image: null },
+  seo: { homeTitle: "", homeDescription: "", catalogTitle: "", catalogDescription: "", categorySuffix: "", image: null, analyticsId: "", searchConsole: "" },
   social: { facebook: "", instagram: "", tiktok: "" },
   theme: {
     mode: "light",

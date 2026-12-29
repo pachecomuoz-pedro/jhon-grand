@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getStoreConfig } from "@/shared/api/config";
 import { fontVariables } from "@/shared/theme/fonts";
 import { shareImage, siteUrl } from "@/shared/seo/site";
+import { Analytics } from "@/shared/analytics/Analytics";
 import { Providers } from "./providers";
 
 // La tienda se pinta con la configuración de ESTE momento (no la del build): una imagen sirve a todas las tiendas.
@@ -17,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { siteName: store.name, locale: "es_MX", type: "website", images: shareImage(store) },
     twitter: { card: "summary_large_image", images: shareImage(store) },
     icons: store.favicon ? { icon: store.favicon } : undefined,
+    verification: store.seo.searchConsole ? { google: store.seo.searchConsole } : undefined,
   };
 }
 
@@ -26,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="es-MX" className={fontVariables}>
       <body>
         <Providers theme={store.theme}>{children}</Providers>
+        <Analytics id={store.seo.analyticsId} />
       </body>
     </html>
   );

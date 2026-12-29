@@ -358,3 +358,11 @@ cd /home/jhon-grand/ecommerce-deploy
 ./scripts/tienda.sh construir
 ./scripts/tienda.sh actualizar
 ```
+
+
+## Dominio con `www`, encabezados de seguridad y Analytics
+
+- **www (JG-07):** `instalar` ya genera `www.<dominio>` con redirección 301 al dominio sin www. Crea en el DNS (Hostinger) un registro `www` (CNAME a `<dominio>` o A a la misma IP del servidor); Caddy saca el certificado solo. Prueba: `curl -sI https://www.<dominio>/tienda` → `301` a `https://<dominio>/tienda`.
+- **Encabezados (JG-08):** HSTS (`max-age=86400`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y CSP en modo **solo reportar** (no bloquea nada; revisa la consola del navegador y, sin avisos, cambia a `Content-Security-Policy`). Se ocultan `Server`, `Via` y `X-Powered-By`. Sube HSTS por etapas (86400 → 604800 → 31536000).
+- **Tienda ya instalada:** copia el `scripts/tienda.sh` nuevo y ejecuta `./scripts/tienda.sh caddy` (respalda el Caddyfile anterior en `backups/`, lo regenera y reinicia Caddy). Para el front con `X-Powered-By` desactivado, reconstruye: `./scripts/tienda.sh construir && ./scripts/tienda.sh actualizar`.
+- **Analytics (JG-14):** en el panel, Configuración → Google y redes: pega el ID `G-XXXXXXXXXX` de GA4 y el código de Search Console. Vacío = no se mide nada. Eventos: `alta_enviada`, `click_telefono`, `click_whatsapp`, `purchase`; sin datos personales, IP anonimizada, sin señales de publicidad.

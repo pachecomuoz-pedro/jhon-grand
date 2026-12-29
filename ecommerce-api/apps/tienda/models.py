@@ -1,4 +1,4 @@
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -85,6 +85,15 @@ class ConfiguracionTienda(TimeStampedModel):
     seo_image = models.ImageField(
         "imagen para compartir", upload_to="tienda/seo/", blank=True, validators=[MaxFileSize(5)],
         help_text="Se recorta a 1200×630 px. Es la que aparece al compartir el enlace en WhatsApp, Facebook, etc.",
+    )
+    analytics_id = models.CharField(
+        "ID de medición de Google Analytics", max_length=20, blank=True,
+        validators=[RegexValidator(r"^G-[A-Z0-9]{4,12}$", "Debe verse como G-XXXXXXXXXX.")],
+        help_text="Déjalo vacío para no medir nada. Formato G-XXXXXXXXXX (GA4 → Administrar → Flujos de datos).",
+    )
+    search_console_token = models.CharField(
+        "código de verificación de Search Console", max_length=100, blank=True,
+        help_text="Solo el valor del meta google-site-verification (el texto de «content»).",
     )
     business_hours = models.CharField("horario de atención", max_length=120, blank=True, help_text="Ejemplo: Lunes a viernes de 9:00 a 18:00.")
     service_area = models.CharField("zona de servicio", max_length=160, blank=True, help_text="Ejemplo: Ciudad de México y área metropolitana.")

@@ -266,6 +266,8 @@ export function SettingsEditor() {
               {text("seo_catalog_title", "Título del catálogo (/tienda)", { slotProps: { htmlInput: { maxLength: 70 } } })}
               {text("seo_catalog_description", "Descripción del catálogo", { multiline: true, minRows: 2, slotProps: { htmlInput: { maxLength: 200 } } })}
               {text("seo_category_suffix", "Complemento del título de categorías", { placeholder: "para farmacias y hospitales", helperText: errors.seo_category_suffix || "Queda así: «Antibióticos para farmacias y hospitales | Mi tienda». La descripción de cada categoría se edita en Categorías." })}
+              {text("analytics_id", "Google Analytics (ID de medición)", { placeholder: "G-XXXXXXXXXX", helperText: errors.analytics_id || "Vacío = no se mide nada. Mide: alta enviada, clic en teléfono, clic en WhatsApp y pedido, sin datos personales." })}
+              {text("search_console_token", "Código de verificación de Search Console", { helperText: errors.search_console_token || "Solo el valor de «content» del meta google-site-verification." })}
               <ImageField label="Imagen para compartir" hint="Se recorta a 1200×630. Es la que sale al compartir en WhatsApp, Facebook, etc. Máx. 5 MB." file={draft.seoImageFile} current={serverSeoImage} removed={draft.removeSeoImage}
                 onFile={(f) => set({ seoImageFile: f, removeSeoImage: false })} onRemove={() => set({ seoImageFile: null, removeSeoImage: true })} />
             </Panel>

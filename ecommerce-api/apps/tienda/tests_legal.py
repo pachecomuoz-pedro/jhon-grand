@@ -58,3 +58,11 @@ class SeoSettingsTests(TestCase):
         from apps.tienda.models import ConfiguracionTienda
         with Image.open(ConfiguracionTienda.load().seo_image.path) as im:
             self.assertEqual(im.size, (1200, 630))
+
+    def test_analytics_id_is_validated_and_public(self):
+        c = APIClient(); c.force_authenticate(self.admin)
+        self.assertEqual(c.patch("/api/tienda/admin/config/", {"analytics_id": "UA-1"}, format="json").status_code, 400)
+        r = c.patch("/api/tienda/admin/config/", {"analytics_id": "G-ABC123XYZ9", "search_console_token": "tok"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        seo = APIClient().get("/api/tienda/config/").json()["seo"]
+        self.assertEqual((seo["analyticsId"], seo["searchConsole"]), ("G-ABC123XYZ9", "tok"))

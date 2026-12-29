@@ -8,7 +8,8 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track } from "@/shared/analytics/track";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { ApiError } from "@/shared/api/http";
 import { errorMessage } from "@/shared/api/errors";
@@ -23,6 +24,13 @@ export function OrderConfirmation({ number, store }: { number: string; store: St
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState("");
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (order && !tracked.current) {
+      tracked.current = true;
+      track("purchase", { transaction_id: order.number, value: Number(order.total), currency: store.currency });
+    }
+  }, [order, store.currency]);
 
   useEffect(() => {
     if (status === "anonymous") router.replace(`/ingresar?next=${encodeURIComponent(`/checkout/exito/${number}`)}`);

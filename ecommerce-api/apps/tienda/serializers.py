@@ -101,6 +101,8 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "catalogDescription": obj.seo_catalog_description,
             "categorySuffix": obj.seo_category_suffix,
             "image": _file_url(self._request(), obj.seo_image),
+            "analyticsId": obj.analytics_id,
+            "searchConsole": obj.search_console_token,
         }
 
     def get_social(self, obj):
@@ -185,7 +187,7 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
             "name", "slogan", "description", "logo", "logo_dark", "favicon", "remove_logo", "remove_logo_dark", "remove_favicon",
             "contact_email", "contact_phone", "whatsapp", "address", "business_hours", "service_area",
             "seo_home_title", "seo_home_description", "seo_catalog_title", "seo_catalog_description", "seo_category_suffix",
-            "seo_image", "remove_seo_image",
+            "seo_image", "remove_seo_image", "analytics_id", "search_console_token",
             "facebook_url", "instagram_url", "tiktok_url",
             "primary_color", "secondary_color", "background_color", "text_color",
             "theme_mode", "font_family", "heading_font", "header_style", "button_radius", "brand_locked", "currency",

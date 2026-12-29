@@ -18,7 +18,7 @@ need_docker() {
 
 # Valores por defecto + lo que haya en .env (el .env manda).
 load_env() {
-  BACK_DIR="${BACK_DIR:-../ecommerce-api}"; FRONT_DIR="${FRONT_DIR:-../ecommerce-web}"
+  BACK_DIR="${BACK_DIR:-../ecommerce_back}"; FRONT_DIR="${FRONT_DIR:-../ecommerce_front}"
   BACK_IMAGE="${BACK_IMAGE:-ecommerce-back:latest}"; FRONT_IMAGE="${FRONT_IMAGE:-ecommerce-front:latest}"
   if [ -f .env ]; then set -a; . ./.env; set +a; fi
 }
@@ -35,6 +35,52 @@ cmd_construir() {
   docker build -t "$BACK_IMAGE"  "$BACK_DIR"
   docker build -t "$FRONT_IMAGE" "$FRONT_DIR"
   c_ok "Imágenes construidas: $BACK_IMAGE y $FRONT_IMAGE"
+}
+
+# Escribe ./Caddyfile: HTTPS, redirección www -> dominio, encabezados de seguridad y reglas del proxy.
+generar_caddyfile() {
+  local domain="$1" site="$2" mode="$3" email="$4" real=1
+  [ "$mode" = "--local" ] || [ "$mode" = "--ip" ] && real=0
+  {
+    if [ "$real" = 1 ]; then printf '{\n\temail %s\n}\n\n' "$email"; fi
+    # JG-07: www.<dominio> redirige (301) al dominio sin www. Requiere el registro DNS de www.
+    if [ "$real" = 1 ] && [[ "$domain" != www.* ]]; then
+      printf 'www.%s {\n\tredir https://%s{uri} permanent\n}\n\n' "$domain" "$domain"
+    fi
+    cat <<CADDY
+$site {
+	encode zstd gzip
+	# JG-08: encabezados de seguridad. La CSP va en modo "solo reportar" (no bloquea nada): revísala en la consola
+	# del navegador y, cuando no marque nada, cámbiala a Content-Security-Policy. Sube HSTS por etapas (86400 -> 31536000).
+	header {
+		Strict-Transport-Security "max-age=86400"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy-Report-Only "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://accounts.google.com https://js.stripe.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://api.stripe.com; frame-src https://www.youtube.com https://player.vimeo.com https://www.google.com https://accounts.google.com https://js.stripe.com; font-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+		-Via
+		-X-Powered-By
+	}
+	@landing_upload path /api/landing/admin/assets/
+	@general not path /api/landing/admin/assets/
+	request_body @general {
+		max_size 12MB
+	}
+	request_body @landing_upload {
+		max_size 60MB
+	}
+	@backend path /api/* /django-admin/* /accounts/* /static/* /media/*
+	handle @backend {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+CADDY
+  } > Caddyfile
 }
 
 cmd_instalar() {
@@ -98,29 +144,7 @@ FRONT_IMAGE=$FRONT_IMAGE
 ENV
   )
   # Caddy: el correo del administrador se usa como contacto del certificado (Let's Encrypt).
-  {
-    if [ "$mode" != "--local" ] && [ "$mode" != "--ip" ]; then printf '{\n\temail %s\n}\n\n' "$email"; fi
-    cat <<CADDY
-$site {
-	encode zstd gzip
-	@landing_upload path /api/landing/admin/assets/
-	@general not path /api/landing/admin/assets/
-	request_body @general {
-		max_size 12MB
-	}
-	request_body @landing_upload {
-		max_size 60MB
-	}
-	@backend path /api/* /django-admin/* /accounts/* /static/* /media/*
-	handle @backend {
-		reverse_proxy backend:8000
-	}
-	handle {
-		reverse_proxy frontend:3000
-	}
-}
-CADDY
-  } > Caddyfile
+  generar_caddyfile "$domain" "$site" "$mode" "$email"
 
   load_env
   c_warn "Levantando la tienda (la primera vez tarda un poco)…"
@@ -237,6 +261,20 @@ cmd_probar() {
     "$BACK_IMAGE" manage.py test --noinput
 }
 
+# Regenera el Caddyfile de una tienda ya instalada (www + encabezados) y recarga Caddy. Guarda el anterior en backups/.
+cmd_caddy() {
+  need_docker; need_install
+  local mode="" site="$DOMAIN" email
+  if [[ "$DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then mode="--ip"; site=":80"
+  elif [[ "${PUBLIC_URL:-}" == http://* ]]; then mode="--local"; site="http://$DOMAIN"; fi
+  email="$(awk '/^[[:space:]]*email /{print $2; exit}' Caddyfile 2>/dev/null || true)"
+  mkdir -p backups; cp Caddyfile "backups/Caddyfile.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+  generar_caddyfile "$DOMAIN" "$site" "$mode" "${email:-admin@$DOMAIN}"
+  dc exec -T caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 || c_warn "No pude validar el Caddyfile dentro del contenedor (se recargará de todos modos)."
+  dc restart caddy
+  c_ok "Caddyfile actualizado. Prueba: curl -sI https://www.$DOMAIN/tienda  (debe dar 301) y curl -sI https://$DOMAIN/"
+}
+
 cmd_ayuda() {
   cat <<'TXT'
 Comandos (./scripts/tienda.sh <comando>):
@@ -251,6 +289,7 @@ Comandos (./scripts/tienda.sh <comando>):
   admin <correo>                 Crea un administrador o restablece su contraseña.
   logs [servicio]                Ver registros (backend, frontend, db, caddy).
   manage <comando>               Ejecuta manage.py dentro del backend.
+  caddy                          Regenera el Caddyfile (www -> dominio y encabezados de seguridad) y reinicia Caddy.
   sql <archivo.sql>              Respalda y ejecuta un archivo SQL sobre la base de la tienda.
   probar                         Corre las pruebas del backend sobre MariaDB.
   desinstalar                    Borra la tienda de este servidor (con respaldo previo).
@@ -259,6 +298,6 @@ TXT
 
 cmd="${1:-ayuda}"; shift || true
 case "$cmd" in
-  construir|instalar|iniciar|detener|estado|logs|manage|sql|admin|actualizar|respaldo|restaurar|desinstalar|probar|ayuda) "cmd_$cmd" "$@" ;;
+  construir|instalar|iniciar|detener|estado|logs|manage|caddy|sql|admin|actualizar|respaldo|restaurar|desinstalar|probar|ayuda) "cmd_$cmd" "$@" ;;
   *) cmd_ayuda; exit 1 ;;
 esac

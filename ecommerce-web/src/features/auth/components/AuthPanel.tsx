@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ApiError } from "@/shared/api/http";
 import { errorMessage, fieldErrors } from "@/shared/api/errors";
+import { track } from "@/shared/analytics/track";
 import { useAuth } from "../AuthProvider";
 import { AddressSection, BusinessSection, DocumentsSection, EMPTY_BUSINESS, buildApplicationForm, localFileErrors, type BusinessValues, type Errors, type Files } from "./application";
 
@@ -251,6 +252,7 @@ function RegisterForm({ next, approval, setDest }: { next: string; approval: boo
       if (approval) {
         setDest("/solicitud");
         await register(buildApplicationForm({ ...form, accepts_marketing: marketing ? "true" : "false" }, business, files, true));
+        track("alta_enviada");
         router.replace("/solicitud");
       } else {
         await register({ ...form, accepts_marketing: marketing });
