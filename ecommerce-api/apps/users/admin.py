@@ -45,8 +45,10 @@ class UserChangeForm(forms.ModelForm):
 
 class CustomerProfileInline(admin.StackedInline):
     model = CustomerProfile
+    fk_name = "user"
     extra = 0
     can_delete = False
+    readonly_fields = ("reviewed_by", "reviewed_at", "submitted_at")
 
 
 class CourierProfileInline(admin.StackedInline):

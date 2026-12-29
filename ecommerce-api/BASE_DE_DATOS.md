@@ -50,6 +50,14 @@ erDiagram
         date birth_date
         bool accepts_marketing
         int credit_days "0 sin crédito, 15, 30 o 60"
+        string approval_status "pending, approved o rejected (alta B2B)"
+        string rejection_reason
+        string business_name "razón social"
+        string tax_id "RFC"
+        string establishment_type
+        datetime submitted_at
+        datetime reviewed_at
+        datetime email_verified_at "se llena con el enlace del correo de aprobación"
     }
     ADDRESS {
         int id PK

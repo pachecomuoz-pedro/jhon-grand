@@ -19,7 +19,7 @@ RUN pip install --no-index --find-links=/wheels -r requirements-prod.txt && rm -
 COPY . .
 # Los estáticos del admin de Django se juntan al construir la imagen (no hace falta base de datos).
 RUN SECRET_KEY=build-only python manage.py collectstatic --noinput \
-    && mkdir -p /app/media && chown -R app:app /app/media /app/staticfiles \
+    && mkdir -p /app/media /app/private && chown -R app:app /app/media /app/private /app/staticfiles \
     && sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod +x /app/docker-entrypoint.sh
 USER app
 EXPOSE 8000

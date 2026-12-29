@@ -58,10 +58,12 @@ ROLE_PERMISSIONS = {
     Role.ADMIN: [
         ("users", "user", ("view", "add", "change")),
         ("users", "customerprofile", ("view", "add", "change")),
+        ("users", "customerdocument", ("view",)),  # solo el Administrador ve documentos fiscales y sanitarios
         ("users", "address", ("view", "add", "change")),
         ("users", "courierprofile", ("view", "add", "change")),
         ("tienda", "configuraciontienda", ("view", "change")),
         ("tienda", "banner", ("view", "add", "change", "delete")),
+        ("tienda", "legalpage", ("view", "change")),
         *CATALOG_FULL,
         *ORDERS_STAFF,
         ("pagos", "payment", ("view",)),

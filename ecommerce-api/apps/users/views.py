@@ -1,4 +1,5 @@
 from rest_framework import generics, status, viewsets
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -10,6 +11,8 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from . import maps
 from .emails import send_password_reset_email
 from .google import GoogleNotConfigured, InvalidGoogleToken, verify_google_token
+from apps.tienda.models import ConfiguracionTienda
+
 from .models import Address, User
 from .serializers import (
     AddressSerializer,
@@ -50,6 +53,7 @@ class RegisterView(ThrottledMixin, generics.CreateAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = RegisterSerializer
+    parser_classes = [JSONParser, MultiPartParser, FormParser]  # multipart: lleva los documentos
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -96,6 +100,8 @@ class GoogleLoginView(PublicAuthView):
         if user is None:
             user = register_customer(
                 email=email,
+                pending=ConfiguracionTienda.load().require_customer_approval,
+                email_verified=True,  # Google ya verificó el correo
                 first_name=(info.get("given_name") or "")[:150],
                 last_name=(info.get("family_name") or "")[:150],
             )

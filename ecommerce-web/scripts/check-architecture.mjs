@@ -15,6 +15,7 @@ const ALLOWED = {
   payments: ["auth", "orders"],
   admin: [...TOP, "payments"],
   catalog: ["cart"], // el botón «Agregar al carrito»
+  landing: ["auth"], // avisos internos solo para el personal con sesión
   "store-shell": ["auth", "cart", "catalog", "notifications"], // header y footer unen varias piezas
 };
 

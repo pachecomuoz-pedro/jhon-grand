@@ -11,7 +11,7 @@ export interface StoreSettings {
   shipping_flat_rate: string; free_shipping_threshold: string | null; min_order_amount: string; low_stock_threshold: number;
   enable_reviews: boolean; enable_coupons: boolean; enable_guest_checkout: boolean;
   enable_abandoned_cart: boolean; abandoned_cart_hours: number;
-  enable_delivery: boolean; enable_pickup: boolean; maintenance_mode: boolean;
+  enable_delivery: boolean; enable_pickup: boolean; maintenance_mode: boolean; require_customer_approval: boolean;
 }
 
 export interface AdminBanner {

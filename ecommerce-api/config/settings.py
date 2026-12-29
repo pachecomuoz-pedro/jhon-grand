@@ -185,7 +185,10 @@ EMAIL_BACKEND = env(
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+# Puerto 465 = SSL directo (Hostinger, etc.); 587 = STARTTLS. Django no admite ambos a la vez.
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=EMAIL_PORT == 465) if env("EMAIL_USE_SSL", default="") else EMAIL_PORT == 465
+EMAIL_USE_TLS = False if EMAIL_USE_SSL else env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 20
 
 # --------------------------------------------------------------------------- #
 # Internacionalización y archivos estáticos
@@ -201,6 +204,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Archivos subidos (logo, banners...). En producción irán a S3/R2 (django-storages).
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Documentos de clientes (fiscales/sanitarios): FUERA de MEDIA_ROOT para que nunca se sirvan públicamente.
+PRIVATE_ROOT = Path(env("PRIVATE_ROOT", default=str(BASE_DIR / "private")))
 
 # --------------------------------------------------------------------------- #
 # API

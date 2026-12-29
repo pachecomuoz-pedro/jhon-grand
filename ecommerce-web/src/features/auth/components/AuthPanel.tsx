@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from
 import { ApiError } from "@/shared/api/http";
 import { errorMessage, fieldErrors } from "@/shared/api/errors";
 import { useAuth } from "../AuthProvider";
+import { AddressSection, BusinessSection, DocumentsSection, EMPTY_BUSINESS, buildApplicationForm, localFileErrors, type BusinessValues, type Errors, type Files } from "./application";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 
@@ -31,22 +32,26 @@ interface Props {
   storeName: string;
   slogan: string;
   logo: string | null;
+  /** Tienda B2B: el registro pide negocio, dirección y documentos. */
+  approval?: boolean;
 }
 
 /** Tarjeta dividida: panel de marca a la izquierda, formularios a la derecha. */
-export function AuthPanel({ tab, next, storeName, slogan, logo }: Props) {
+export function AuthPanel({ tab, next, storeName, slogan, logo, approval = false }: Props) {
   const router = useRouter();
   const { status } = useAuth();
+  // Tras enviar la solicitud B2B el destino es /solicitud (no la tienda): se fija antes de que la sesión cambie.
+  const [dest, setDest] = useState(next);
 
   useEffect(() => {
-    if (status === "authenticated") router.replace(next);
-  }, [status, next, router]);
+    if (status === "authenticated") router.replace(dest);
+  }, [status, dest, router]);
 
   const switchTab = (value: string) =>
     router.replace(`${value === "register" ? "/registro" : "/ingresar"}${next !== "/tienda" ? `?next=${encodeURIComponent(next)}` : ""}`);
 
   return (
-    <Card sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, overflow: "hidden", maxWidth: 920, mx: "auto" }}>
+    <Card sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, overflow: "hidden", maxWidth: approval && tab === "register" ? 1040 : 920, mx: "auto" }}>
       <Box
         sx={{
           display: { xs: "none", md: "flex" },
@@ -73,7 +78,7 @@ export function AuthPanel({ tab, next, storeName, slogan, logo }: Props) {
           <Tab value="login" label="Iniciar sesión" />
           <Tab value="register" label="Crear cuenta" />
         </Tabs>
-        {tab === "login" ? <LoginForm next={next} /> : <RegisterForm next={next} />}
+        {tab === "login" ? <LoginForm next={next} /> : <RegisterForm next={next} approval={approval} setDest={setDest} />}
       </Box>
     </Card>
   );
@@ -202,11 +207,31 @@ function LoginForm({ next }: { next: string }) {
   );
 }
 
-function RegisterForm({ next }: { next: string }) {
+function LegalConsent({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: string }) {
+  return (
+    <Box>
+      <FormControlLabel
+        control={<Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />}
+        label={
+          <Typography variant="body2">
+            He leído y acepto el <Link href="/aviso-de-privacidad" target="_blank" rel="noopener">Aviso de privacidad</Link> y los{" "}
+            <Link href="/terminos-y-condiciones" target="_blank" rel="noopener">Términos y condiciones</Link>
+          </Typography>
+        }
+      />
+      {error && <Typography variant="caption" color="error">{error}</Typography>}
+    </Box>
+  );
+}
+
+function RegisterForm({ next, approval, setDest }: { next: string; approval: boolean; setDest: (path: string) => void }) {
   const { register } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", password: "" });
   const [marketing, setMarketing] = useState(false); // consentimiento explícito: empieza sin marcar
+  const [accepted, setAccepted] = useState(false); // aviso de privacidad y términos (separado de las promociones)
+  const [business, setBusiness] = useState<BusinessValues>(EMPTY_BUSINESS);
+  const [files, setFiles] = useState<Files>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -216,11 +241,23 @@ function RegisterForm({ next }: { next: string }) {
     e.preventDefault();
     setError("");
     setErrors({});
+    if (!accepted) { setErrors({ accepted: "Debes aceptar para crear tu cuenta." }); return; }
+    if (approval) {
+      const local = localFileErrors(files);
+      if (Object.keys(local).length) { setErrors(local); setError("Revisa los documentos marcados."); return; }
+    }
     setBusy(true);
     try {
-      await register({ ...form, accepts_marketing: marketing });
-      router.replace(next);
+      if (approval) {
+        setDest("/solicitud");
+        await register(buildApplicationForm({ ...form, accepts_marketing: marketing ? "true" : "false" }, business, files, true));
+        router.replace("/solicitud");
+      } else {
+        await register({ ...form, accepts_marketing: marketing });
+        router.replace(next);
+      }
     } catch (err) {
+      setDest(next);
       const byField = fieldErrors(err);
       setErrors(byField);
       if (!Object.keys(byField).length) setError(errorMessage(err));
@@ -242,23 +279,33 @@ function RegisterForm({ next }: { next: string }) {
 
   return (
     <Stack gap={2}>
-      <GoogleButton next={next} />
-      {GOOGLE_CLIENT_ID && <Divider><Typography variant="caption" color="text.secondary">o con tu correo</Typography></Divider>}
+      {!approval && <GoogleButton next={next} />}
+      {!approval && GOOGLE_CLIENT_ID && <Divider><Typography variant="caption" color="text.secondary">o con tu correo</Typography></Divider>}
       <Stack component="form" onSubmit={submit} gap={2}>
+        {approval && <Alert severity="info">Tu cuenta quedará en revisión. Te avisaremos por correo cuando esté aprobada.</Alert>}
         {error && <Alert severity="error">{error}</Alert>}
+        {approval && <Typography variant="h3" component="h2" sx={{ fontSize: "1.1rem" }}>Datos de contacto</Typography>}
         <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
           {text("first_name", "Nombre", { required: true, autoComplete: "given-name", fullWidth: true })}
           {text("last_name", "Apellido", { autoComplete: "family-name", fullWidth: true })}
         </Stack>
         {text("email", "Correo electrónico", { type: "email", required: true, autoComplete: "email" })}
-        {text("phone", "Teléfono (opcional)", { type: "tel", autoComplete: "tel" })}
+        {text("phone", approval ? "Teléfono" : "Teléfono (opcional)", { type: "tel", autoComplete: "tel", required: approval })}
         <PasswordField value={form.password} onChange={set("password")} error={errors.password} autoComplete="new-password" />
+        {approval && (
+          <>
+            <BusinessSection values={business} onChange={setBusiness} errors={errors} />
+            <AddressSection values={business} onChange={setBusiness} errors={errors} />
+            <DocumentsSection files={files} onChange={setFiles} errors={errors} />
+          </>
+        )}
+        <LegalConsent checked={accepted} onChange={setAccepted} error={errors.accepted} />
         <FormControlLabel
           control={<Checkbox checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />}
           label={<Typography variant="body2">Quiero recibir promociones y novedades de la tienda</Typography>}
         />
         <Button type="submit" variant="contained" size="large" disabled={busy}>
-          {busy ? "Creando cuenta…" : "Crear cuenta"}
+          {busy ? (approval ? "Enviando solicitud…" : "Creando cuenta…") : approval ? "Enviar solicitud" : "Crear cuenta"}
         </Button>
       </Stack>
     </Stack>

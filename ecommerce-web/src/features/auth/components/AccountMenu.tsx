@@ -30,9 +30,9 @@ export function AccountMenu() {
     return (
       <>
         <Button href="/ingresar" variant="outlined" color="inherit" sx={{ display: { xs: "none", sm: "inline-flex" } }}>
-          Ingresar
+          Iniciar sesión
         </Button>
-        <IconButton href="/ingresar" aria-label="Ingresar" sx={{ display: { sm: "none" } }}>
+        <IconButton href="/ingresar" aria-label="Iniciar sesión" sx={{ display: { sm: "none" } }}>
           <PersonOutline />
         </IconButton>
       </>

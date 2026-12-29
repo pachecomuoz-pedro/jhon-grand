@@ -1,6 +1,8 @@
 "use client";
 
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
+import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
+import GavelOutlined from "@mui/icons-material/GavelOutlined";
 import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
 import CategoryOutlined from "@mui/icons-material/CategoryOutlined";
@@ -60,10 +62,12 @@ const NAV: NavItem[] = [
   { href: "/admin/catalogo/productos", label: "Productos", icon: <Inventory2Outlined />, section: "catalog" },
   { href: "/admin/catalogo/categorias", label: "Categorías", icon: <CategoryOutlined />, section: "catalog" },
   { href: "/admin/clientes", label: "Clientes", icon: <PeopleAltOutlined />, section: "customers" },
+  { href: "/admin/solicitudes", label: "Solicitudes", icon: <HowToRegOutlined />, section: "applications" },
   { href: "/admin/inventario", label: "Inventario", icon: <WarehouseOutlined />, section: "inventory" },
   { href: "/admin/promociones", label: "Promociones", icon: <LocalOfferOutlined />, section: "promotions" },
   { href: "/admin/notificaciones", label: "Notificaciones", icon: <NotificationsOutlined />, section: "notifications" },
   { href: "/admin/pagina-inicio", label: "Página de inicio", icon: <WebOutlined />, section: "settings" },
+  { href: "/admin/textos-legales", label: "Textos legales", icon: <GavelOutlined />, section: "settings" },
   { href: "/admin/equipo", label: "Equipo", icon: <GroupOutlined />, section: "settings" },
   { href: "/admin/configuracion", label: "Configuración", icon: <SettingsOutlined />, section: "settings" },
 ];

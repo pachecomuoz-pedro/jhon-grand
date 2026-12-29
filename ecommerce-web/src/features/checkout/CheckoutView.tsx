@@ -57,7 +57,7 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
   const { status, user } = useAuth();
   const creditOptions = user?.credit_options ?? [];
   const [creditDays, setCreditDays] = useState<number | null>(null);
-  const { lines, subtotal, discountAmount, cart, hasIssues, loading, setCart, reload } = useCart();
+  const { lines, subtotal, discountAmount, cart, hasIssues, buyBlock, loading, setCart, reload } = useCart();
   const { currency, modules, checkout, contact } = store;
 
   const [fulfillment, setFulfillment] = useState<Fulfillment>(modules.delivery ? "delivery" : "pickup");
@@ -103,7 +103,7 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
   const minOrder = Number(checkout.minOrderAmount) || 0;
   const belowMin = subtotal < minOrder;
   const needsAddress = delivery && addressId === null;
-  const canSubmit = !busy && !hasIssues && !belowMin && !needsAddress;
+  const canSubmit = !busy && !buyBlock && !hasIssues && !belowMin && !needsAddress;
 
   function saved(address: Address) {
     setAddresses((list) => {
@@ -300,6 +300,7 @@ export function CheckoutView({ store }: { store: StoreConfig }) {
             <Divider />
             <Stack direction="row" justifyContent="space-between" sx={{ fontWeight: 800, fontSize: "1.25rem" }}><span>Total</span><span>{formatMoney(total, currency)}</span></Stack>
           </Stack>
+          {buyBlock && <Alert severity="warning" sx={{ mt: 2 }}>{buyBlock}</Alert>}
           {belowMin && <Alert severity="info" sx={{ mt: 2 }}>El pedido mínimo es de {formatMoney(minOrder, currency)}.</Alert>}
           {hasIssues && <Alert severity="warning" sx={{ mt: 2 }}>Hay avisos en tu carrito. <Button href="/carrito" color="inherit" size="small">Revisar</Button></Alert>}
           {needsAddress && <Alert severity="info" sx={{ mt: 2 }}>Agrega una dirección de entrega para continuar.</Alert>}

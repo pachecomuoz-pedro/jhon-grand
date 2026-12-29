@@ -18,6 +18,8 @@ export interface StoreConfig {
     delivery: boolean;
     pickup: boolean;
     maintenance: boolean;
+    /** Tienda B2B: los clientes nuevos suben documentos y esperan aprobación. */
+    customerApproval: boolean;
   };
   checkout: {
     shippingFlatRate: string;
@@ -80,7 +82,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   },
   modules: {
     reviews: false, coupons: false, guestCheckout: false,
-    delivery: true, pickup: true, maintenance: false,
+    delivery: true, pickup: true, maintenance: false, customerApproval: false,
   },
   checkout: { shippingFlatRate: "0.00", freeShippingFrom: null, minOrderAmount: "0.00", card: { enabled: false, publishableKey: "" } },
   banners: [],

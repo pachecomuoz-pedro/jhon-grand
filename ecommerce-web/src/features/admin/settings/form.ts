@@ -61,7 +61,7 @@ export function previewStore(d: Draft, logoUrl: string | null): Pick<StoreConfig
     name: d.name || "Mi tienda", slogan: d.slogan, description: d.description, currency: d.currency, logo: logoUrl,
     contact: { email: d.contact_email, phone: d.contact_phone, whatsapp: d.whatsapp, address: d.address },
     social: { facebook: d.facebook_url, instagram: d.instagram_url, tiktok: d.tiktok_url },
-    modules: { reviews: d.enable_reviews, coupons: d.enable_coupons, guestCheckout: d.enable_guest_checkout, delivery: d.enable_delivery, pickup: d.enable_pickup, maintenance: d.maintenance_mode },
+    modules: { reviews: d.enable_reviews, coupons: d.enable_coupons, guestCheckout: d.enable_guest_checkout, delivery: d.enable_delivery, pickup: d.enable_pickup, maintenance: d.maintenance_mode, customerApproval: d.require_customer_approval },
     freeFrom: Number(d.free_shipping_threshold) || 0,
     shipping: Number(d.shipping_flat_rate) || 0,
   };

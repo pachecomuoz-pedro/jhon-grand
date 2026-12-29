@@ -10,7 +10,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const [store, { next }] = await Promise.all([getStoreConfig(), searchParams]);
   return (
     <Container sx={{ py: { xs: 3, md: 8 } }}>
-      <AuthPanel tab="register" next={safeNext(next)} storeName={store.name} slogan={store.slogan} logo={store.logo} />
+      <AuthPanel tab="register" next={safeNext(next)} storeName={store.name} slogan={store.slogan} logo={store.logo} approval={store.modules.customerApproval} />
     </Container>
   );
 }

@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.generics import GenericAPIView
 from rest_framework.permissions import AllowAny
@@ -6,11 +7,13 @@ from rest_framework.views import APIView
 
 from apps.core.permissions import ModelPermissions
 
-from .models import Banner, ConfiguracionTienda
+from .models import Banner, ConfiguracionTienda, LegalPage
 from .serializers import (
     BannerStaffSerializer,
     ConfiguracionTiendaPublicSerializer,
     ConfiguracionTiendaStaffSerializer,
+    LegalPagePublicSerializer,
+    LegalPageStaffSerializer,
 )
 
 
@@ -52,3 +55,30 @@ class BannerStaffViewSet(viewsets.ModelViewSet):
     serializer_class = BannerStaffSerializer
     permission_classes = [ModelPermissions]
     pagination_class = None
+
+
+class LegalPagePublicView(APIView):
+    """GET /api/tienda/legal/<slug>/ : aviso de privacidad o términos (sin login)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, slug):
+        LegalPage.ensure_defaults()
+        page = get_object_or_404(LegalPage, slug=slug)
+        return Response(LegalPagePublicSerializer(page).data)
+
+
+class LegalPageStaffViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """GET/PATCH /api/tienda/admin/legal/[<slug>/] : edición de los textos legales."""
+
+    queryset = LegalPage.objects.all()
+    serializer_class = LegalPageStaffSerializer
+    permission_classes = [ModelPermissions]
+    lookup_field = "slug"
+    pagination_class = None
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def list(self, request, *args, **kwargs):
+        LegalPage.ensure_defaults()
+        return super().list(request, *args, **kwargs)

@@ -248,6 +248,7 @@ export function SettingsEditor() {
               <Toggle label="Promociones y cupones" hint="Activa descuentos, cupones y regalos por compra. Se administran en «Promociones»." checked={draft.enable_coupons} onChange={(v) => set({ enable_coupons: v })} />
               <Toggle label="Recordatorio de carrito abandonado" hint="Envía un correo a quien dejó productos en el carrito y aceptó recibir promociones (una sola vez por abandono)." checked={draft.enable_abandoned_cart} onChange={(v) => set({ enable_abandoned_cart: v })} />
               {draft.enable_abandoned_cart && text("abandoned_cart_hours", "Enviar el recordatorio después de (horas)", { type: "number", helperText: errors.abandoned_cart_hours ?? "Horas sin cambios en el carrito antes de avisar. Entre 1 y 720.", slotProps: { htmlInput: { min: 1, max: 720, step: "1" } } })}
+              <Toggle label="Aprobar clientes nuevos (tienda B2B)" hint="Quien se registre sube sus documentos, queda en revisión y solo compra cuando lo apruebas en Solicitudes y confirma su correo." checked={draft.require_customer_approval} onChange={(v) => set({ require_customer_approval: v })} />
               <Toggle label="Modo mantenimiento" hint="Los clientes ven un aviso en lugar de la tienda. El panel sigue funcionando." checked={draft.maintenance_mode} onChange={(v) => set({ maintenance_mode: v })} />
             </Panel>
           )}

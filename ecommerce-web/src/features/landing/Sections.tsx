@@ -21,6 +21,7 @@ import type { StoreConfig } from "@/shared/config/store-config";
 import { DarkSurface } from "@/shared/theme/DarkSurface";
 import { tokens } from "@/shared/theme/tokens";
 import { HeroOverlay } from "./HeroOverlay";
+import { StaffNotice } from "./StaffNotice";
 import { BackgroundVideo, VideoPlayer } from "./Media";
 import { NAV, type IconName, type LandingSection } from "./types";
 
@@ -79,7 +80,7 @@ function Hero({ data, store }: { data: Of<"hero">; store: StoreConfig }) {
           <Box sx={{ mt: { xs: 6, md: 9 }, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: `repeat(${Math.min(data.stats.length, 2)}, 1fr)`, md: `repeat(${data.stats.length}, 1fr)` } }}>
             {data.stats.map((s, i) => (
               <Box key={i} sx={{ p: 2.5, borderRadius: 2, border: "1px solid rgba(255,255,255,.12)", borderTop: "3px solid", borderTopColor: "primary.main", bgcolor: "rgba(255,255,255,.05)", backdropFilter: "blur(6px)" }}>
-                <Typography variant="h3" sx={{ color: "primary.main", fontSize: { xs: "1.4rem", md: "1.7rem" } }}>{s.value}</Typography>
+                <Typography variant="h3" component="p" sx={{ color: "primary.main", fontSize: { xs: "1.4rem", md: "1.7rem" } }}>{s.value}</Typography>
                 <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>{s.label}</Typography>
               </Box>
             ))}
@@ -117,11 +118,11 @@ function Lines({ data }: { data: Of<"lines"> }) {
               }}>
               <Box sx={{ bgcolor: "primary.main", display: "grid", placeItems: "center", overflow: "hidden" }}>
                 {it.image
-                  ? <Box component="img" src={it.image} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  : <Typography variant="h2" sx={{ color: "secondary.main", fontSize: "3rem" }}>{it.title.charAt(0)}</Typography>}
+                  ? <Box component="img" src={it.image} alt={it.title} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  : <Typography variant="h2" component="span" aria-hidden sx={{ color: "secondary.main", fontSize: "3rem" }}>{it.title.charAt(0)}</Typography>}
               </Box>
               <Stack gap={0.75} sx={{ p: 2.5, flex: 1 }}>
-                <Typography variant="h4">{it.title}</Typography>
+                <Typography variant="h4" component="h3">{it.title}</Typography>
                 {it.description && <Typography variant="body2" color="text.secondary">{it.description}</Typography>}
               </Stack>
             </Box>
@@ -148,14 +149,14 @@ function Differentials({ data }: { data: Of<"differentials"> }) {
                     <Icon />
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="h4">{it.title}</Typography>
+                    <Typography variant="h4" component="h3">{it.title}</Typography>
                     {it.description && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{it.description}</Typography>}
                   </Box>
                 </Stack>
               );
             })}
           </Box>
-          {data.image && <Box component="img" src={data.image} alt="" loading="lazy" sx={{ width: "100%", borderRadius: 3, boxShadow: tokens.shadow.overlay, objectFit: "cover", maxHeight: 520 }} />}
+          {data.image && <Box component="img" src={data.image} alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, boxShadow: tokens.shadow.overlay, objectFit: "cover", maxHeight: 520 }} />}
         </Box>
       </Container>
     </Box>
@@ -187,7 +188,7 @@ function How({ data }: { data: Of<"how"> }) {
               <Typography sx={{ fontFamily: "var(--font-roboto-mono), monospace", fontWeight: 500, fontSize: 34, color: "secondary.main", lineHeight: 1, WebkitTextStroke: "0.5px rgba(13,14,19,.25)" }}>
                 {String(i + 1).padStart(2, "0")}
               </Typography>
-              <Typography variant="h4">{s.title}</Typography>
+              <Typography variant="h4" component="h3">{s.title}</Typography>
               {s.description && <Typography variant="body2" color="text.secondary">{s.description}</Typography>}
             </Stack>
           ))}
@@ -212,7 +213,7 @@ function Coverage({ data }: { data: Of<"coverage"> }) {
               </Stack>
             ))}
           </Box>
-          {data.image && <Box component="img" src={data.image} alt="" loading="lazy" sx={{ width: "100%", borderRadius: 3, objectFit: "cover", maxHeight: 460 }} />}
+          {data.image && <Box component="img" src={data.image} alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, objectFit: "cover", maxHeight: 460 }} />}
         </Box>
       </Container>
     </Box>
@@ -254,7 +255,7 @@ function Contact({ data, store }: { data: Of<"contact">; store: StoreConfig }) {
               {phone && <ContactItem icon={<PhoneOutlined />} label="Teléfono" value={phone} href={`tel:${phone.replace(/\s/g, "")}`} />}
               {email && <ContactItem icon={<EmailOutlined />} label="Correo" value={email} href={`mailto:${email}`} />}
               {address && <ContactItem icon={<PlaceOutlined />} label="Dirección" value={address} />}
-              {!phone && !email && !address && !wa && <Typography color="text.secondary">Agrega los datos de contacto en Configuración &gt; Información de la tienda.</Typography>}
+              {!phone && !email && !address && !wa && <StaffNotice>Agrega los datos de contacto en Configuración &gt; Información de la tienda.</StaffNotice>}
             </Stack>
           </Box>
         </Container>

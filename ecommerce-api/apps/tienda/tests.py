@@ -185,7 +185,7 @@ class ConfigApiTests(TestCase):
         )
         self.assertEqual(
             set(data["modules"]),
-            {"reviews", "coupons", "guestCheckout", "delivery", "pickup", "maintenance"},
+            {"reviews", "coupons", "guestCheckout", "delivery", "pickup", "maintenance", "customerApproval"},
         )
 
     def test_reflects_changes_made_to_the_configuration(self):

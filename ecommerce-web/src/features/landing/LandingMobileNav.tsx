@@ -17,12 +17,12 @@ export function LandingMobileNav({ links, storeLabel }: { links: { label: string
   const close = () => setOpen(false);
   return (
     <>
-      <IconButton aria-label="Abrir menú" onClick={() => setOpen(true)} sx={{ display: { md: "none" } }}><MenuRounded /></IconButton>
+      <IconButton aria-label="Abrir menú" onClick={() => setOpen(true)} sx={{ display: { lg: "none" } }}><MenuRounded /></IconButton>
       <Drawer anchor="right" open={open} onClose={close} slotProps={{ paper: { sx: { width: 290, p: 1 } } }}>
         <Box sx={{ display: "flex", justifyContent: "flex-end" }}><IconButton aria-label="Cerrar menú" onClick={close}><CloseRounded /></IconButton></Box>
         <List>
           {links.map((l) => <ListItemButton key={l.href} href={l.href} onClick={close}><ListItemText primary={l.label} /></ListItemButton>)}
-          <ListItemButton href="/ingresar" onClick={close}><ListItemText primary="Ingresar" /></ListItemButton>
+          <ListItemButton href="/ingresar" onClick={close}><ListItemText primary="Iniciar sesión" /></ListItemButton>
         </List>
         <Box sx={{ p: 2 }}><Button href="/tienda" variant="contained" fullWidth size="large">{storeLabel}</Button></Box>
       </Drawer>

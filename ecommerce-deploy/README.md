@@ -277,7 +277,7 @@ Haz el flujo anterior primero en tu computadora (`--local`), pruébalo, y luego 
 
 - `.env` — secretos y configuración (no se sube a git).
 - `Caddyfile` — reglas del proxy (lo genera `instalar`).
-- Volúmenes Docker: `tienda_db_data` (base de datos), `tienda_media` (fotos subidas), `tienda_caddy_data` (certificados HTTPS).
+- Volúmenes Docker: `tienda_db_data` (base de datos), `tienda_media` (fotos subidas), `tienda_private` (documentos fiscales y sanitarios de los clientes: no se sirven públicamente; entran en `respaldo`), `tienda_caddy_data` (certificados HTTPS).
 - `backups/` — respaldos.
 - El admin de Django está en `/django-admin/` (solo para ti como dueño de la plataforma); el panel de la tienda es `/admin`.
 - Los archivos subidos se sirven desde Django (suficiente para empezar). Con mucho tráfico se migra a S3/R2.
