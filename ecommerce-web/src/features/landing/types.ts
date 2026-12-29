@@ -14,21 +14,21 @@ export type LandingSection =
   | LandingSectionBase<"hero", {
       eyebrow: string; title: string; subtitle: string;
       primary_label: string; primary_link: string; secondary_label: string; secondary_link: string;
-      image: string | null; video: LandingVideo | null;
+      image: string | null; image_srcset?: string; video: LandingVideo | null;
       stats: { value: string; label: string }[];
     }>
   | LandingSectionBase<"lines", {
       title: string; subtitle: string;
-      items: { title: string; description: string; image: string | null; link: string }[];
+      items: { title: string; description: string; image: string | null; image_srcset?: string; link: string }[];
     }>
   | LandingSectionBase<"differentials", {
-      title: string; subtitle: string; image: string | null;
+      title: string; subtitle: string; image: string | null; image_srcset?: string;
       items: { icon: IconName | ""; title: string; description: string }[];
     }>
   | LandingSectionBase<"video", { title: string; subtitle: string; video: LandingVideo | null; poster: string | null }>
   | LandingSectionBase<"how", { title: string; subtitle: string; steps: { title: string; description: string }[] }>
   | LandingSectionBase<"coverage", {
-      title: string; subtitle: string; image: string | null; zones: { name: string; detail: string }[];
+      title: string; subtitle: string; image: string | null; image_srcset?: string; zones: { name: string; detail: string }[];
     }>
   | LandingSectionBase<"contact", { title: string; subtitle: string; hours: string }>
   | LandingSectionBase<"cta", { title: string; text: string; button_label: string; button_link: string }>;

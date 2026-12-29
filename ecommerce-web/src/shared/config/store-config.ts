@@ -8,7 +8,8 @@ export interface StoreConfig {
   logo_dark: string | null;
   favicon: string | null;
   currency: "MXN" | "USD";
-  contact: { email: string; phone: string; whatsapp: string; address: string };
+  contact: { email: string; phone: string; whatsapp: string; address: string; hours: string; serviceArea: string };
+  seo: { homeTitle: string; homeDescription: string; catalogTitle: string; catalogDescription: string; categorySuffix: string; image: string | null };
   social: { facebook: string; instagram: string; tiktok: string };
   theme: ThemeConfig;
   modules: {
@@ -67,7 +68,8 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   logo_dark: null,
   favicon: null,
   currency: "MXN",
-  contact: { email: "", phone: "", whatsapp: "", address: "" },
+  contact: { email: "", phone: "", whatsapp: "", address: "", hours: "", serviceArea: "" },
+  seo: { homeTitle: "", homeDescription: "", catalogTitle: "", catalogDescription: "", categorySuffix: "", image: null },
   social: { facebook: "", instagram: "", tiktok: "" },
   theme: {
     mode: "light",

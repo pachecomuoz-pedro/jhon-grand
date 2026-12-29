@@ -7,6 +7,7 @@ export interface Category {
   image: string | null;
   image_active: string | null;
   order: number;
+  updated_at?: string;
 }
 
 export type { Paginated } from "@/shared/api/types";
@@ -27,6 +28,7 @@ export interface ProductListItem {
   slug: string;
   brand: string;
   category: { id: number; name: string; slug: string };
+  updated_at?: string;
   image: string | null;
   min_price: string;
   max_price: string;

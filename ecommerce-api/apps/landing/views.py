@@ -126,6 +126,7 @@ class LandingAssetView(APIView):
         elif not _sniff_video(upload):
             raise ValidationError({"detail": "El video no es un MP4 o WebM válido."})
         asset = LandingAsset.objects.create(file=upload, kind=kind, original_name=upload.name[:200], size=upload.size)
+        asset.optimize()
         return Response(
             {"id": asset.pk, "kind": asset.kind, "url": request.build_absolute_uri(asset.file.url), "name": asset.original_name},
             status=201,

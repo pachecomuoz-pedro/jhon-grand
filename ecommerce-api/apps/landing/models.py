@@ -39,6 +39,7 @@ class LandingAsset(TimeStampedModel):
         FileExtensionValidator(["jpg", "jpeg", "png", "webp", "gif", "mp4", "webm"]),
     ])
     kind = models.CharField("tipo", max_length=10, choices=Kind.choices)
+    file_small = models.FileField("versión pequeña (640 px)", upload_to=asset_path, blank=True)
     original_name = models.CharField("nombre original", max_length=200, blank=True)
     size = models.PositiveIntegerField("tamaño (bytes)", default=0)
 
@@ -49,3 +50,20 @@ class LandingAsset(TimeStampedModel):
 
     def __str__(self):
         return self.original_name or self.file.name
+
+    def optimize(self, source=None):
+        """Convierte la imagen a WebP (grande ≤1600 px y pequeña de 640 px). Los GIF y videos no se tocan."""
+        from apps.core.images import OPTIMIZABLE, to_webp
+
+        if self.kind != self.Kind.IMAGE or self.file.name.rsplit(".", 1)[-1].lower() not in OPTIMIZABLE:
+            return
+        big, _ = to_webp(source or self.file.path, max_side=1600, quality=78, target_kb=220)
+        small, _ = to_webp(source or self.file.path, max_side=640, quality=76, target_kb=60)
+        old = [f for f in (self.file.name, self.file_small.name) if f]
+        stem = uuid.uuid4().hex
+        self.file.save(f"{stem}.webp", big, save=False)
+        self.file_small.save(f"{stem}-640.webp", small, save=False)
+        self.size = big.size
+        self.save()
+        for name in old:
+            self.file.storage.delete(name)

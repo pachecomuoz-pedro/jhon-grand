@@ -24,7 +24,7 @@ import { StorePreview } from "./StorePreview";
 import type { AdminBanner } from "./types";
 
 const FONTS = ["Roboto", "Cinzel", "Inter", "Poppins", "Montserrat", "Open Sans", "Lato", "Nunito"] as const;
-const TABS = ["Identidad", "Colores y estilo", "Contacto", "Envío y pedidos", "Módulos", "Banners"] as const;
+const TABS = ["Identidad", "Colores y estilo", "Contacto", "Envío y pedidos", "Módulos", "Banners", "Google y redes"] as const;
 
 function ImageField({ label, hint, file, current, removed, onFile, onRemove }: {
   label: string; hint: string; file: File | null; current: string | null; removed: boolean;
@@ -75,6 +75,7 @@ export function SettingsEditor() {
   const [saved, setSaved] = useState<Draft | null>(null);
   const [serverLogo, setServerLogo] = useState<string | null>(null);
   const [serverFavicon, setServerFavicon] = useState<string | null>(null);
+  const [serverSeoImage, setServerSeoImage] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [banners, setBanners] = useState<AdminBanner[]>([]);
   const [tab, setTab] = useState(0);
@@ -90,7 +91,7 @@ export function SettingsEditor() {
     Promise.all([settingsApi.get(), settingsApi.banners()])
       .then(([s, b]) => {
         const d = draftFrom(s);
-        setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon); setBanners(b);
+        setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon); setServerSeoImage(s.seo_image); setBanners(b);
       })
       .catch((e) => setLoadError(errorLines(e).join(" ")));
   }, []);
@@ -126,7 +127,7 @@ export function SettingsEditor() {
     try {
       const s = await settingsApi.update(toFormData(draft));
       const d = draftFrom(s);
-      setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon);
+      setSaved(d); setDraft(d); setServerLogo(s.logo); setServerLogoDark(s.logo_dark); setServerFavicon(s.favicon); setServerSeoImage(s.seo_image);
       setOk(true);
     } catch (e) {
       setErrors(fieldErrors(e));
@@ -226,6 +227,8 @@ export function SettingsEditor() {
                 {text("whatsapp", "WhatsApp (con lada, solo números)")}
               </Stack>
               {text("address", "Dirección del negocio")}
+              {text("business_hours", "Horario de atención", { placeholder: "Lunes a viernes de 9:00 a 18:00" })}
+              {text("service_area", "Zona de servicio", { placeholder: "Ciudad de México y área metropolitana" })}
               {text("facebook_url", "Facebook (URL)")}
               {text("instagram_url", "Instagram (URL)")}
               {text("tiktok_url", "TikTok (URL)")}
@@ -254,6 +257,19 @@ export function SettingsEditor() {
           )}
 
           {tab === 5 && <Box sx={{ pt: 3 }}><BannersManager banners={banners} onChange={setBanners} /></Box>}
+
+          {tab === 6 && (
+            <Panel>
+              <Alert severity="info">Lo que aparece en Google y al compartir el enlace. Si dejas un campo vacío se usa un texto automático.</Alert>
+              {text("seo_home_title", "Título de la página de inicio", { slotProps: { htmlInput: { maxLength: 70 } }, helperText: errors.seo_home_title || "Ideal: hasta 60 caracteres. Ej.: Distribuidora de medicamentos en CDMX | Mi tienda" })}
+              {text("seo_home_description", "Descripción de la página de inicio", { multiline: true, minRows: 2, slotProps: { htmlInput: { maxLength: 200 } }, helperText: errors.seo_home_description || "Ideal: entre 120 y 160 caracteres." })}
+              {text("seo_catalog_title", "Título del catálogo (/tienda)", { slotProps: { htmlInput: { maxLength: 70 } } })}
+              {text("seo_catalog_description", "Descripción del catálogo", { multiline: true, minRows: 2, slotProps: { htmlInput: { maxLength: 200 } } })}
+              {text("seo_category_suffix", "Complemento del título de categorías", { placeholder: "para farmacias y hospitales", helperText: errors.seo_category_suffix || "Queda así: «Antibióticos para farmacias y hospitales | Mi tienda». La descripción de cada categoría se edita en Categorías." })}
+              <ImageField label="Imagen para compartir" hint="Se recorta a 1200×630. Es la que sale al compartir en WhatsApp, Facebook, etc. Máx. 5 MB." file={draft.seoImageFile} current={serverSeoImage} removed={draft.removeSeoImage}
+                onFile={(f) => set({ seoImageFile: f, removeSeoImage: false })} onRemove={() => set({ seoImageFile: null, removeSeoImage: true })} />
+            </Panel>
+          )}
         </Box>
 
         <Box sx={{ position: { lg: "sticky" }, top: { lg: 16 } }}>

@@ -3,7 +3,9 @@ import type { FontName } from "@/shared/config/store-config";
 /** Respuesta de GET /api/tienda/admin/config/ (campos del modelo, planos). */
 export interface StoreSettings {
   name: string; slogan: string; description: string;
-  logo: string | null; logo_dark: string | null; favicon: string | null;
+  logo: string | null; logo_dark: string | null; favicon: string | null; seo_image: string | null;
+  seo_home_title: string; seo_home_description: string; seo_catalog_title: string; seo_catalog_description: string; seo_category_suffix: string;
+  business_hours: string; service_area: string;
   contact_email: string; contact_phone: string; whatsapp: string; address: string;
   facebook_url: string; instagram_url: string; tiktok_url: string;
   primary_color: string; secondary_color: string; background_color: string; text_color: string;

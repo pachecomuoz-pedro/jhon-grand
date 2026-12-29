@@ -4,6 +4,13 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+def cached_media(request, path, document_root=None):
+    """Archivos subidos con caché larga: cada subida recibe un nombre nuevo, así que nunca cambian."""
+    response = serve(request, path, document_root=document_root)
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
+
+
 urlpatterns = [
     path(settings.DJANGO_ADMIN_URL, admin.site.urls),
     path("accounts/", include("allauth.urls")),
@@ -24,5 +31,5 @@ if settings.DEBUG:
 # Producción en Docker: sirve los archivos subidos mientras no se use S3/R2.
 elif settings.SERVE_MEDIA:
     urlpatterns += [
-        re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+        re_path(r"^media/(?P<path>.*)$", cached_media, {"document_root": settings.MEDIA_ROOT}),
     ]
