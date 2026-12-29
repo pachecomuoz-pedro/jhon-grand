@@ -19,7 +19,7 @@ import { tokens } from "@/shared/theme/tokens";
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack gap={1}>
-      <Typography variant="h5">{title}</Typography>
+      <Typography variant="h5" component="h2">{title}</Typography>
       {children}
     </Stack>
   );
@@ -51,7 +51,7 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
         <Box sx={{ display: "grid", gap: 4, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1.5fr 1fr 1fr 1fr" } }}>
           <Stack gap={1.5}>
             {logo && <Box component="img" src={logo} alt={store.name} sx={{ height: wordmark ? 56 : 44, maxWidth: wordmark ? 260 : 160, objectFit: "contain", alignSelf: "flex-start" }} />}
-            {!wordmark && <Typography variant="h3">{store.name}</Typography>}
+            {!wordmark && <Typography variant="h3" component="p">{store.name}</Typography>}
             {(store.description || store.slogan) && (
               <Typography color="text.secondary" sx={{ fontSize: 14, maxWidth: 360 }}>
                 {store.description || store.slogan}
@@ -79,9 +79,9 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
           )}
 
           <Column title="Mi cuenta">
-            <Link href="/ingresar" color="text.secondary" sx={{ fontSize: 14 }}>Iniciar Sesión</Link>
-            <Link href="/registro" color="text.secondary" sx={{ fontSize: 14 }}>Crear Cuenta</Link>
-            <Link href="/cuenta/pedidos" color="text.secondary" sx={{ fontSize: 14 }}>Mis Pedidos</Link>
+            <Link href="/ingresar" color="text.secondary" sx={{ fontSize: 14 }}>Iniciar sesión</Link>
+            <Link href="/registro" color="text.secondary" sx={{ fontSize: 14 }}>Crear cuenta</Link>
+            <Link href="/cuenta/pedidos" color="text.secondary" sx={{ fontSize: 14 }}>Mis pedidos</Link>
             <Link href="/carrito" color="text.secondary" sx={{ fontSize: 14 }}>Carrito</Link>
           </Column>
 
@@ -97,6 +97,10 @@ export function Footer({ store, categories }: { store: StoreConfig; categories: 
         <Typography variant="body2" color="text.secondary">
           © {new Date().getFullYear()} {store.name}. Todos los derechos reservados.
         </Typography>
+        <Stack direction="row" gap={2.5} flexWrap="wrap" sx={{ mt: 1 }}>
+          <Link href="/aviso-de-privacidad" color="text.secondary" sx={{ fontSize: 14 }}>Aviso de privacidad</Link>
+          <Link href="/terminos-y-condiciones" color="text.secondary" sx={{ fontSize: 14 }}>Términos y condiciones</Link>
+        </Stack>
       </Container>
   );
 

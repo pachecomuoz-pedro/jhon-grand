@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
 import { getRootCategories } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
+import { AccountBanner } from "./AccountBanner";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { Maintenance } from "./Maintenance";
@@ -16,6 +17,7 @@ export async function StoreFrame({ children, blockOnMaintenance = true }: { chil
   return (
     <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header store={store} categories={categories} />
+      <AccountBanner />
       <Box component="main" sx={{ flex: 1 }}>
         {blockOnMaintenance && store.modules.maintenance ? <Maintenance storeName={store.name} /> : children}
       </Box>

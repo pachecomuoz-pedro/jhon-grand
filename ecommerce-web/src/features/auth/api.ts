@@ -10,8 +10,12 @@ interface Session {
 export const authApi = {
   login: (email: string, password: string) =>
     api<Session>("/api/auth/login/", { method: "POST", body: { email, password }, auth: false }),
-  register: (data: RegisterData) =>
+  register: (data: RegisterData | FormData) =>
     api<Session>("/api/auth/register/", { method: "POST", body: data, auth: false }),
+  /** Envía o corrige la solicitud de alta (multipart con los documentos). */
+  submitApplication: (form: FormData) => api<User>("/api/auth/me/application/", { method: "POST", body: form }),
+  verifyEmail: (token: string) => api<{ detail: string }>("/api/auth/verify-email/", { method: "POST", body: { token }, auth: false }),
+  resendVerification: () => api<{ detail: string }>("/api/auth/verify-email/resend/", { method: "POST" }),
   logout: (refresh: string) =>
     api<void>("/api/auth/logout/", { method: "POST", body: { refresh }, auth: false }),
   me: () => api<User>("/api/auth/me/"),

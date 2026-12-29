@@ -189,7 +189,7 @@ cmd_respaldo() {
   mkdir -p "$dir"
   dc exec -T db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --routines "$MARIADB_DATABASE"' | gzip > "$dir/db.sql.gz"
   [ -s "$dir/db.sql.gz" ] || die "El respaldo de la base quedó vacío."
-  dc exec -T backend tar czf - -C /app media > "$dir/media.tar.gz"
+  dc exec -T backend tar czf - -C /app media private > "$dir/media.tar.gz"
   ( umask 077; cp .env "$dir/env.backup" )
   c_ok "Respaldo en $dir  (incluye env.backup con secretos: guárdalo en un lugar seguro, fuera del servidor)."
 }

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { buyBlockReason } from "@/features/auth/types";
 import { errorMessage } from "@/shared/api/errors";
 import { cartApi } from "./api";
 import { guestCart } from "./guestCart";
@@ -18,6 +19,8 @@ interface CartValue {
   /** Descuento en pesos de la promoción aplicada (0 si no hay o si es un regalo). */
   discountAmount: number;
   hasIssues: boolean;
+  /** Motivo por el que la cuenta aún no puede comprar ("" si puede). */
+  buyBlock: string;
   /** true mientras no se sabe todavía qué hay en el carrito. */
   loading: boolean;
   loadError: string;
@@ -168,11 +171,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const discountAmount = authed ? Number(cart?.discount?.amount ?? 0) + Number(cart?.price_discount?.amount ?? 0) : 0;
   const loading = !hydrated || status === "loading" || (authed && !cart && !loadError);
   const hasIssues = authed ? !!cart?.has_issues : false;
+  const buyBlock = authed ? buyBlockReason(user) : "";
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   const value = useMemo<CartValue>(
-    () => ({ cart, lines, count, subtotal, discountAmount, hasIssues, loading, loadError, reload, add, setQuantity, remove, clear, setCart }),
-    [cart, lines, count, subtotal, discountAmount, hasIssues, loading, loadError, reload, add, setQuantity, remove, clear],
+    () => ({ cart, lines, count, subtotal, discountAmount, hasIssues, buyBlock, loading, loadError, reload, add, setQuantity, remove, clear, setCart }),
+    [cart, lines, count, subtotal, discountAmount, hasIssues, buyBlock, loading, loadError, reload, add, setQuantity, remove, clear],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

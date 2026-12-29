@@ -169,6 +169,12 @@ class ConfiguracionTienda(TimeStampedModel):
         help_text="Si se activa, el front muestra un aviso en lugar de la tienda.",
     )
 
+    require_customer_approval = models.BooleanField(
+        "aprobar clientes nuevos",
+        default=False,
+        help_text="Tienda B2B: quien se registra queda «pendiente», sube sus documentos y solo compra cuando el personal lo aprueba.",
+    )
+
     class Meta:
         verbose_name = "configuración de la tienda"
         verbose_name_plural = "configuración de la tienda"
@@ -250,3 +256,54 @@ class Banner(TimeStampedModel):
 
     def __str__(self):
         return self.title or f"Banner {self.pk}"
+
+
+LEGAL_TEMPLATES = {
+    "aviso-de-privacidad": (
+        "Aviso de privacidad",
+        "## Identidad y domicilio del responsable\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Datos personales que se recaban\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Finalidades del tratamiento\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Transferencias de datos\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Derechos ARCO y cómo ejercerlos\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Cambios a este aviso\n\n[Pegar aquí el texto del cliente]",
+    ),
+    "terminos-y-condiciones": (
+        "Términos y condiciones",
+        "## Aceptación de los términos\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Registro, validación de cuentas y compras\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Precios, pagos y crédito\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Entregas y devoluciones\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Productos de control sanitario\n\n[Pegar aquí el texto del cliente]\n\n"
+        "## Contacto\n\n[Pegar aquí el texto del cliente]",
+    ),
+}
+
+
+class LegalPage(TimeStampedModel):
+    """Página legal editable desde el panel (aviso de privacidad, términos). El texto lo aporta el cliente.
+
+    Formato del cuerpo: párrafos separados por una línea en blanco; una línea que empieza con «## » es un subtítulo.
+    """
+
+    slug = models.SlugField("dirección", unique=True, choices=[(k, v[0]) for k, v in LEGAL_TEMPLATES.items()])
+    title = models.CharField("título", max_length=120)
+    body = models.TextField("texto", blank=True)
+
+    class Meta:
+        verbose_name = "página legal"
+        verbose_name_plural = "páginas legales"
+        ordering = ["slug"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_template(self) -> bool:
+        """Sigue con los marcadores «[Pegar aquí…]»: aún no tiene el texto del cliente."""
+        return not self.body.strip() or "[Pegar aquí" in self.body
+
+    @classmethod
+    def ensure_defaults(cls):
+        for slug, (title, body) in LEGAL_TEMPLATES.items():
+            cls.objects.get_or_create(slug=slug, defaults={"title": title, "body": body})

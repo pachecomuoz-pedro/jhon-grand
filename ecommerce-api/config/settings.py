@@ -201,6 +201,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Archivos subidos (logo, banners...). En producción irán a S3/R2 (django-storages).
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Documentos de clientes (fiscales/sanitarios): FUERA de MEDIA_ROOT para que nunca se sirvan públicamente.
+PRIVATE_ROOT = Path(env("PRIVATE_ROOT", default=str(BASE_DIR / "private")))
 
 # --------------------------------------------------------------------------- #
 # API

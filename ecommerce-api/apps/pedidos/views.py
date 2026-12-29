@@ -5,13 +5,15 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.permissions import ModelPermissions, require_perm
 
 from . import services
+from apps.users.models import CustomerProfile
+
 from .models import CartItem, Order
 from .serializers import (
     AddItemSerializer,
@@ -26,6 +28,27 @@ from .serializers import (
     StatusChangeSerializer,
 )
 from .services import OrderError
+
+
+class CanBuy(BasePermission):
+    """Cliente aprobado y con el correo verificado (el personal no compra desde aquí)."""
+
+    message = "Tu cuenta aún no está aprobada para comprar."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        profile = CustomerProfile.objects.filter(user=user).first()
+        if profile is None:
+            return True  # personal/otros roles: se rigen por las reglas de siempre
+        if profile.approval_status == CustomerProfile.Approval.PENDING:
+            self.message = "Tu cuenta está en revisión. Te avisaremos por correo cuando la aprobemos."
+        elif profile.approval_status == CustomerProfile.Approval.REJECTED:
+            self.message = "Tu solicitud necesita correcciones. Revisa tu correo para volver a enviarla."
+        elif not profile.email_verified_at:
+            self.message = "Confirma tu correo con el enlace que te enviamos para poder comprar."
+        return profile.can_buy
 
 
 def api_error(error):
@@ -58,7 +81,7 @@ class CartView(APIView):
 class CartItemsView(APIView):
     """POST {variant, quantity=1}: agrega (o suma) una variante al carrito."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanBuy]
 
     def post(self, request):
         serializer = AddItemSerializer(data=request.data)
@@ -73,7 +96,7 @@ class CartItemsView(APIView):
 class CartItemDetailView(APIView):
     """PATCH {quantity}: cambia la cantidad. DELETE: quita el artículo."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanBuy]
 
     def get_item(self, request, pk):
         item = CartItem.objects.filter(pk=pk, cart__user=request.user).select_related(
@@ -101,7 +124,7 @@ class CartItemDetailView(APIView):
 class CartCouponView(APIView):
     """POST {code}: aplica un cupón al carrito. DELETE: lo quita."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanBuy]
 
     def post(self, request):
         serializer = CouponSerializer(data=request.data)
@@ -126,7 +149,8 @@ class CartMergeView(APIView):
         serializer = MergeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         entries = [(e["variant"], e["quantity"]) for e in serializer.validated_data["items"]]
-        services.merge_into_cart(request.user, entries)
+        if CanBuy().has_permission(request, self):  # una cuenta en revisión no arma carrito
+            services.merge_into_cart(request.user, entries)
         return cart_response(request)
 
 
@@ -142,7 +166,7 @@ def orders_queryset():
 class CheckoutView(APIView):
     """POST {fulfillment, payment_method, address?, notes?}: convierte el carrito en pedido."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanBuy]
 
     def post(self, request):
         serializer = CheckoutSerializer(data=request.data, context={"request": request})

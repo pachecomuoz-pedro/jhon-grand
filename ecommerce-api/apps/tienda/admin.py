@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.shortcuts import redirect
 from django.urls import reverse
 
-from .models import Banner, ConfiguracionTienda
+from .models import Banner, ConfiguracionTienda, LegalPage
 
 COLOR_FIELDS = ("primary_color", "secondary_color", "background_color", "text_color")
 
@@ -59,6 +59,7 @@ class ConfiguracionTiendaAdmin(admin.ModelAdmin):
                     "enable_abandoned_cart",
                     "abandoned_cart_hours",
                     "maintenance_mode",
+                    "require_customer_approval",
                 )
             },
         ),
@@ -85,3 +86,8 @@ class BannerAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("title", "subtitle")
     readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(LegalPage)
+class LegalPageAdmin(admin.ModelAdmin):
+    list_display = ("title", "slug", "updated_at")

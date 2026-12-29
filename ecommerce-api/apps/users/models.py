@@ -1,4 +1,7 @@
+import uuid
+
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.core.validators import RegexValidator
 from django.db import models, transaction
@@ -76,8 +79,37 @@ def credit_options(credit_days: int) -> list[int]:
     return [credit_days] if credit_days in CREDIT_TERMS else []
 
 
+ESTABLISHMENT_CHOICES = [
+    ("farmacia", "Farmacia"), ("hospital", "Hospital o clínica"), ("consultorio", "Consultorio"),
+    ("laboratorio", "Laboratorio"), ("distribuidor", "Distribuidor"), ("otro", "Otro"),
+]
+
+DOCUMENT_KINDS = [
+    ("constancia_fiscal", "Constancia de situación fiscal"),
+    ("comprobante_domicilio", "Comprobante de domicilio"),
+    ("identificacion", "Identificación oficial"),
+    ("aviso_apertura", "Aviso de apertura"),
+    ("aviso_funcionamiento", "Aviso de funcionamiento o licencia sanitaria"),
+]
+DOCUMENT_GROUPS = {"fiscal": DOCUMENT_KINDS[:3], "sanitario": DOCUMENT_KINDS[3:]}
+
+def private_storage():
+    """Callable: la ruta no queda escrita en las migraciones."""
+    return FileSystemStorage(location=str(settings.PRIVATE_ROOT), base_url=None)
+
+
+def document_path(instance, filename):
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return f"clientes/{instance.profile_id}/{instance.kind}-{uuid.uuid4().hex[:10]}.{ext}"
+
+
 class CustomerProfile(TimeStampedModel):
     """Datos propios de quien compra."""
+
+    class Approval(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        APPROVED = "approved", "Aprobada"
+        REJECTED = "rejected", "Rechazada"
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -91,6 +123,27 @@ class CustomerProfile(TimeStampedModel):
         "días de crédito", default=0, choices=CREDIT_CHOICES,
         help_text="Plazo exacto que el administrador le autoriza: 15, 30 o 60 días. 0 = sin crédito.",
     )
+
+    # Alta B2B: la cuenta pública nace «pendiente» hasta que el personal revise sus documentos.
+    approval_status = models.CharField(
+        "estado de la solicitud", max_length=10, choices=Approval.choices, default=Approval.APPROVED, db_index=True,
+        help_text="Pendiente = en revisión; solo aprobados (con correo verificado) pueden comprar.",
+    )
+    rejection_reason = models.TextField("motivo del rechazo", blank=True)
+    business_name = models.CharField("razón social", max_length=200, blank=True)
+    tax_id = models.CharField("RFC", max_length=13, blank=True)
+    establishment_type = models.CharField("tipo de establecimiento", max_length=20, blank=True, choices=ESTABLISHMENT_CHOICES)
+    submitted_at = models.DateTimeField("solicitud enviada", null=True, blank=True)
+    reviewed_at = models.DateTimeField("revisada el", null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="reviewed_customers", verbose_name="revisada por",
+    )
+    email_verified_at = models.DateTimeField("correo verificado", null=True, blank=True)
+
+    @property
+    def can_buy(self) -> bool:
+        return self.approval_status == self.Approval.APPROVED and self.email_verified_at is not None
 
     class Meta:
         verbose_name = "perfil de cliente"
@@ -217,3 +270,22 @@ class CourierProfile(TimeStampedModel):
 
     def __str__(self):
         return f"Transportista: {self.user.email}"
+
+
+class CustomerDocument(TimeStampedModel):
+    """Documento fiscal o sanitario del cliente. Vive en almacenamiento PRIVADO (nunca en /media)."""
+
+    profile = models.ForeignKey(CustomerProfile, on_delete=models.CASCADE, related_name="documents", verbose_name="cliente")
+    kind = models.CharField("tipo", max_length=30, choices=DOCUMENT_KINDS)
+    file = models.FileField("archivo", upload_to=document_path, storage=private_storage, max_length=255)
+    original_name = models.CharField("nombre original", max_length=200)
+    content_type = models.CharField("tipo de archivo", max_length=60)
+    size = models.PositiveIntegerField("tamaño (bytes)")
+
+    class Meta:
+        verbose_name = "documento de cliente"
+        verbose_name_plural = "documentos de clientes"
+        constraints = [models.UniqueConstraint(fields=["profile", "kind"], name="one_document_per_kind")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} · {self.profile}"

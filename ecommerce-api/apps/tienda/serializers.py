@@ -1,7 +1,7 @@
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import Banner, ConfiguracionTienda
+from .models import LegalPage, Banner, ConfiguracionTienda
 
 
 def _file_url(request, field_file):
@@ -117,6 +117,7 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "delivery": obj.enable_delivery,
             "pickup": obj.enable_pickup,
             "maintenance": obj.maintenance_mode,
+            "customerApproval": obj.require_customer_approval,
         }
 
     def get_checkout(self, obj):
@@ -173,7 +174,7 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
             "theme_mode", "font_family", "heading_font", "header_style", "button_radius", "brand_locked", "currency",
             "shipping_flat_rate", "free_shipping_threshold", "min_order_amount", "low_stock_threshold",
             "enable_reviews", "enable_coupons", "enable_guest_checkout", "enable_abandoned_cart", "abandoned_cart_hours",
-            "enable_delivery", "enable_pickup", "maintenance_mode",
+            "enable_delivery", "enable_pickup", "maintenance_mode", "require_customer_approval",
         )
 
     def validate(self, attrs):
@@ -225,3 +226,16 @@ class BannerStaffSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("clear_mobile_image", None)
         return super().create(validated_data)
+
+
+class LegalPagePublicSerializer(serializers.ModelSerializer):
+    is_template = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = LegalPage
+        fields = ("slug", "title", "body", "is_template", "updated_at")
+
+
+class LegalPageStaffSerializer(LegalPagePublicSerializer):
+    class Meta(LegalPagePublicSerializer.Meta):
+        read_only_fields = ("slug", "updated_at")

@@ -45,7 +45,7 @@ function specRows(specs: ProductDetail["specs"]): [string, string][] {
 }
 
 export function ProductView({ product, currency, initialVariantId }: { product: ProductDetail; currency: string; initialVariantId?: number }) {
-  const { add } = useCart();
+  const { add, buyBlock } = useCart();
   const names = product.option_names;
   const variants = product.variants;
 
@@ -203,10 +203,12 @@ export function ProductView({ product, currency, initialVariantId }: { product: 
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
             <QuantityField value={quantity} onChange={setQuantity} max={MAX_QTY} fullWidth />
-            <Button variant="contained" size="large" startIcon={<AddShoppingCartOutlined />} disabled={!canBuy || busy} onClick={addToCart} sx={{ flex: 1 }}>
+            <Button variant="contained" size="large" startIcon={<AddShoppingCartOutlined />} disabled={!canBuy || busy || !!buyBlock} onClick={addToCart} sx={{ flex: 1 }}>
               {canBuy ? "Agregar al carrito" : "Agotado"}
             </Button>
           </Stack>
+
+          {buyBlock && <Alert severity="info">{buyBlock}</Alert>}
 
           {variant?.description && (
             <Box>

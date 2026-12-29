@@ -14,7 +14,7 @@ interface AuthValue {
   /** Actualiza el usuario en memoria (después de editar el perfil). */
   setUser: (user: User) => void;
   login: (email: string, password: string) => Promise<User>;
-  register: (data: RegisterData) => Promise<User>;
+  register: (data: RegisterData | FormData) => Promise<User>;
   googleLogin: (idToken: string) => Promise<User>;
   logout: () => Promise<void>;
 }
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => start(await authApi.login(email, password)), [start]);
-  const register = useCallback(async (data: RegisterData) => start(await authApi.register(data)), [start]);
+  const register = useCallback(async (data: RegisterData | FormData) => start(await authApi.register(data)), [start]);
   const googleLogin = useCallback(async (idToken: string) => start(await authApi.googleLogin(idToken)), [start]);
 
   const logout = useCallback(async () => {

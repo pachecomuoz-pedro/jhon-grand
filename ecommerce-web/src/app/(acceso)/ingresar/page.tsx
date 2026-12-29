@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const [store, { next }] = await Promise.all([getStoreConfig(), searchParams]);
   return (
     <Container sx={{ py: { xs: 3, md: 8 } }}>
-      <AuthPanel tab="login" next={safeNext(next)} storeName={store.name} slogan={store.slogan} logo={store.logo} />
+      <AuthPanel tab="login" next={safeNext(next)} storeName={store.name} slogan={store.slogan} logo={store.logo} approval={store.modules.customerApproval} />
     </Container>
   );
 }
