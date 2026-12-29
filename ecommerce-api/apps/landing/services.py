@@ -157,6 +157,9 @@ def _present_fields(fields, data, assets, request, admin):
             a = assets.get(v.get("asset")) if isinstance(v, dict) else None
             url = request.build_absolute_uri(a.file.url) if a and request else (a.file.url if a else None)
             out[f["name"]] = ({"asset": a.pk, "url": url} if a else None) if admin else url
+            if not admin and a and a.file_small:
+                small = request.build_absolute_uri(a.file_small.url) if request else a.file_small.url
+                out[f["name"] + "_srcset"] = f"{small} 640w, {url} 1600w"
         elif t == "video":
             if isinstance(v, dict) and v.get("asset"):
                 a = assets.get(v["asset"])

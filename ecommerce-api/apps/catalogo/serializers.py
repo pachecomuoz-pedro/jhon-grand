@@ -52,7 +52,7 @@ class CategoryPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = ("id", "name", "slug", "parent", "description", "image", "image_active", "order")
+        fields = ("id", "name", "slug", "parent", "description", "image", "image_active", "order", "updated_at")
 
     def get_image(self, obj):
         return file_url(self.context.get("request"), obj.image)
@@ -122,7 +122,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         fields = (
             "id", "name", "slug", "brand", "category", "image",
             "min_price", "max_price", "promo_min_price", "promo_max_price",
-            "in_stock", "is_featured", "cold_chain", "promotions",
+            "in_stock", "is_featured", "cold_chain", "promotions", "updated_at",
         )
 
     def _promo_bounds(self, obj):

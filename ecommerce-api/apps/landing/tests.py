@@ -88,9 +88,24 @@ class LandingTests(TestCase):
         self.assertEqual(up.json()["kind"], "image")
         self.put("hero", data={"image": {"asset": up.json()["id"]}})
         hero = next(s for s in APIClient().get(PUBLIC).json()["sections"] if s["key"] == "hero")
-        self.assertTrue(hero["data"]["image"].endswith(".png"))
+        self.assertTrue(hero["data"]["image"].endswith(".webp"))
+        self.assertIn("640w", hero["data"]["image_srcset"])
         admin_hero = next(s for s in self.api.get(ADMIN).json()["sections"] if s["key"] == "hero")
         self.assertEqual(admin_hero["data"]["image"]["asset"], up.json()["id"])
+
+    def test_images_are_converted_to_light_webp_with_a_small_version(self):
+        buf = io.BytesIO()
+        big = Image.effect_mandelbrot((2304, 1728), (-2.2, -1.5, 0.8, 1.5), 40).convert("RGB")
+        big.save(buf, "JPEG", quality=95)
+        up = self.api.post(f"{ADMIN}assets/", {"file": SimpleUploadedFile("grande.jpg", buf.getvalue(), content_type="image/jpeg")}, format="multipart")
+        self.assertEqual(up.status_code, 201, up.content)
+        asset = LandingAsset.objects.get(pk=up.json()["id"])
+        self.assertLessEqual(asset.file.size, 250 * 1024)
+        self.assertLess(asset.file_small.size, 100 * 1024)
+        with Image.open(asset.file.path) as im:
+            self.assertEqual((im.format, max(im.size)), ("WEBP", 1600))
+        with Image.open(asset.file_small.path) as im:
+            self.assertEqual(max(im.size), 640)
 
     def test_upload_rejects_bad_files(self):
         bad = [
@@ -145,3 +160,18 @@ class LandingTests(TestCase):
         call_command("apply_brand", "jhon_grand", "--reset-landing", verbosity=0)
         hero = next(s for s in APIClient().get(PUBLIC).json()["sections"] if s["key"] == "hero")
         self.assertIn("Abasto confiable", hero["data"]["title"])
+
+
+class MediaCacheTests(TestCase):
+    def test_media_is_served_with_long_immutable_cache(self):
+        import tempfile
+        from pathlib import Path
+
+        from django.test import RequestFactory
+
+        from config.urls import cached_media
+
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, "a.webp").write_bytes(b"RIFF")
+            res = cached_media(RequestFactory().get("/media/a.webp"), "a.webp", document_root=root)
+        self.assertEqual(res["Cache-Control"], "public, max-age=31536000, immutable")

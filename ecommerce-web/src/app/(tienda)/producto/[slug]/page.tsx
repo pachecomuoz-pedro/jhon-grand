@@ -8,17 +8,20 @@ import { ProductView } from "@/features/catalog/components/ProductView";
 import { ProductRow } from "@/features/catalog/components/ProductRow";
 import { getProduct, getVariantCards } from "@/features/catalog/server";
 import { getStoreConfig } from "@/shared/api/config";
+import { breadcrumbLd, clip, jsonLdHtml } from "@/shared/seo/site";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ variante?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return { title: "Producto no encontrado" };
+  const store = await getStoreConfig();
+  const description = clip(product.description) || clip(`${product.name}${product.brand ? ` de ${product.brand}` : ""}, ${product.category.name.toLowerCase()}. Consúltalo en el catálogo de ${store.name}.`);
   return {
     title: product.name,
-    description: product.description.slice(0, 160) || undefined,
+    description,
     alternates: { canonical: `/producto/${product.slug}` },
-    openGraph: { title: product.name, description: product.description.slice(0, 160) || undefined, url: `/producto/${product.slug}`, images: product.image ? [product.image] : undefined },
+    openGraph: { title: product.name, description, url: `/producto/${product.slug}`, images: product.image ? [product.image] : undefined },
     twitter: { card: product.image ? "summary_large_image" : "summary" },
   };
 }
@@ -50,7 +53,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   };
   return (
     <Container maxWidth={false} sx={{ maxWidth: "1280px !important", py: { xs: 2, md: 4 } }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(breadcrumbLd([{ name: "Inicio", path: "/" }, { name: "Catálogo", path: "/tienda" }, { name: product.category.name, path: `/categoria/${product.category.slug}` }, { name: product.name, path: `/producto/${product.slug}` }]))} />
       <Breadcrumbs sx={{ mb: 2 }}>
         <Link href="/tienda" color="text.secondary">Inicio</Link>
         <Link href={`/categoria/${product.category.slug}`} color="text.secondary">{product.category.name}</Link>

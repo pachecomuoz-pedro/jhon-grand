@@ -63,7 +63,7 @@ function Hero({ data, store }: { data: Of<"hero">; store: StoreConfig }) {
   const fileVideo = data.video?.provider === "file" ? data.video.src : null;
   return (
     <DarkSurface theme={store.theme} sx={{ position: "relative", overflow: "hidden", isolation: "isolate" }}>
-      {data.image && <Box component="img" src={data.image} alt="" sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: -2 }} />}
+      {data.image && <Box component="img" src={data.image} srcSet={data.image_srcset} sizes="100vw" fetchPriority="high" alt="" sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: -2 }} />}
       {fileVideo && <Box sx={{ position: "absolute", inset: 0, zIndex: -2 }}><BackgroundVideo src={fileVideo} poster={data.image} /></Box>}
       <HeroOverlay hasMedia={!!(data.image || fileVideo)} />
       <Container maxWidth={false} sx={{ ...wrap, py: { xs: 8, md: 14 } }}>
@@ -118,7 +118,7 @@ function Lines({ data }: { data: Of<"lines"> }) {
               }}>
               <Box sx={{ bgcolor: "primary.main", display: "grid", placeItems: "center", overflow: "hidden" }}>
                 {it.image
-                  ? <Box component="img" src={it.image} alt={it.title} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ? <Box component="img" src={it.image} srcSet={it.image_srcset} sizes="(max-width: 600px) 90vw, 320px" alt={it.title} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   : <Typography variant="h2" component="span" aria-hidden sx={{ color: "secondary.main", fontSize: "3rem" }}>{it.title.charAt(0)}</Typography>}
               </Box>
               <Stack gap={0.75} sx={{ p: 2.5, flex: 1 }}>
@@ -156,7 +156,7 @@ function Differentials({ data }: { data: Of<"differentials"> }) {
               );
             })}
           </Box>
-          {data.image && <Box component="img" src={data.image} alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, boxShadow: tokens.shadow.overlay, objectFit: "cover", maxHeight: 520 }} />}
+          {data.image && <Box component="img" src={data.image} srcSet={data.image_srcset} sizes="(max-width: 900px) 100vw, 480px" alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, boxShadow: tokens.shadow.overlay, objectFit: "cover", maxHeight: 520 }} />}
         </Box>
       </Container>
     </Box>
@@ -213,7 +213,7 @@ function Coverage({ data }: { data: Of<"coverage"> }) {
               </Stack>
             ))}
           </Box>
-          {data.image && <Box component="img" src={data.image} alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, objectFit: "cover", maxHeight: 460 }} />}
+          {data.image && <Box component="img" src={data.image} srcSet={data.image_srcset} sizes="(max-width: 900px) 100vw, 480px" alt={data.title} loading="lazy" sx={{ width: "100%", borderRadius: 3, objectFit: "cover", maxHeight: 460 }} />}
         </Box>
       </Container>
     </Box>

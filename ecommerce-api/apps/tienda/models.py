@@ -73,6 +73,22 @@ class ConfiguracionTienda(TimeStampedModel):
         help_text="Imagen cuadrada, de preferencia 64x64 px. Máximo 1 MB.",
     )
 
+    # --- SEO (títulos y descripciones para Google y redes) -----------------
+    seo_home_title = models.CharField("título de la página de inicio", max_length=70, blank=True)
+    seo_home_description = models.CharField("descripción de la página de inicio", max_length=200, blank=True)
+    seo_catalog_title = models.CharField("título del catálogo", max_length=70, blank=True)
+    seo_catalog_description = models.CharField("descripción del catálogo", max_length=200, blank=True)
+    seo_category_suffix = models.CharField(
+        "complemento del título de categorías", max_length=80, blank=True,
+        help_text="Ejemplo: «para farmacias y hospitales» → «Antibióticos para farmacias y hospitales | Tienda».",
+    )
+    seo_image = models.ImageField(
+        "imagen para compartir", upload_to="tienda/seo/", blank=True, validators=[MaxFileSize(5)],
+        help_text="Se recorta a 1200×630 px. Es la que aparece al compartir el enlace en WhatsApp, Facebook, etc.",
+    )
+    business_hours = models.CharField("horario de atención", max_length=120, blank=True, help_text="Ejemplo: Lunes a viernes de 9:00 a 18:00.")
+    service_area = models.CharField("zona de servicio", max_length=160, blank=True, help_text="Ejemplo: Ciudad de México y área metropolitana.")
+
     # --- Contacto ----------------------------------------------------------
     contact_email = models.EmailField("correo de contacto", blank=True)
     contact_phone = models.CharField("teléfono", max_length=20, blank=True)

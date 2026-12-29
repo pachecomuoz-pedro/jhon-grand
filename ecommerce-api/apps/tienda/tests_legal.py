@@ -29,3 +29,32 @@ class LegalPageTests(TestCase):
         self.assertEqual(c.patch(url, {"body": "Texto final del cliente."}, format="json").status_code, 200)
         self.assertFalse(LegalPage.objects.get(slug="terminos-y-condiciones").is_template)
         self.assertEqual(len(c.get("/api/tienda/admin/legal/").json()), 2)
+
+
+class SeoSettingsTests(TestCase):
+    def setUp(self):
+        call_command("create_roles", verbosity=0)
+        self.admin = create_staff_member(email="a@example.com", password="x", role=Role.ADMIN)
+
+    def test_seo_fields_are_public_and_share_image_is_cropped_to_1200x630(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (3000, 2000), "#1B1C4B").save(buf, "PNG")
+        c = APIClient(); c.force_authenticate(self.admin)
+        r = c.patch("/api/tienda/admin/config/", {
+            "seo_home_title": "Distribuidora | Jhon Grand", "seo_category_suffix": "para farmacias",
+            "business_hours": "L-V 9:00-18:00", "service_area": "CDMX",
+            "seo_image": SimpleUploadedFile("x.png", buf.getvalue(), content_type="image/png"),
+        }, format="multipart")
+        self.assertEqual(r.status_code, 200, r.content)
+        data = APIClient().get("/api/tienda/config/").json()
+        self.assertEqual(data["seo"]["homeTitle"], "Distribuidora | Jhon Grand")
+        self.assertEqual(data["seo"]["categorySuffix"], "para farmacias")
+        self.assertEqual(data["contact"]["hours"], "L-V 9:00-18:00")
+        from apps.tienda.models import ConfiguracionTienda
+        with Image.open(ConfiguracionTienda.load().seo_image.path) as im:
+            self.assertEqual(im.size, (1200, 630))

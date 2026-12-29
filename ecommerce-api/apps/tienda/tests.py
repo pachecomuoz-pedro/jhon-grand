@@ -173,7 +173,7 @@ class ConfigApiTests(TestCase):
             set(data),
             {
                 "name", "slogan", "description", "logo", "logo_dark", "favicon", "currency",
-                "contact", "social", "theme", "modules", "checkout", "banners",
+                "contact", "social", "theme", "modules", "seo", "checkout", "banners",
             },
         )
         self.assertEqual(

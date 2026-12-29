@@ -105,8 +105,10 @@ def send_branded_email(to, subject, heading, paragraphs, *, order=None, cta_labe
         "heading": heading, "paragraphs": paragraphs,
         "cta_label": cta_label, "cta_url": front_url(cta_path) if cta_path else "",
     }
+    ctx["footer_note"] = "Recibes este correo porque tienes una cuenta o una solicitud en nuestra tienda."
     if order is not None:
         ctx.update(build_order_context(order, store))
+        ctx["footer_note"] = "Recibes este correo porque hiciste un pedido en nuestra tienda."
     message = EmailMultiAlternatives(
         subject=f"{subject} · {store.name}".replace("\n", " "),
         body=_plain_text(ctx),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getStoreConfig } from "@/shared/api/config";
 import { fontVariables } from "@/shared/theme/fonts";
-import { siteUrl } from "@/shared/seo/site";
+import { shareImage, siteUrl } from "@/shared/seo/site";
 import { Providers } from "./providers";
 
 // La tienda se pinta con la configuración de ESTE momento (no la del build): una imagen sirve a todas las tiendas.
@@ -14,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl()),
     title: { default: store.name, template: `%s | ${store.name}` },
     description: store.description || store.slogan || undefined,
-    openGraph: { siteName: store.name, locale: "es_MX", type: "website" },
+    openGraph: { siteName: store.name, locale: "es_MX", type: "website", images: shareImage(store) },
+    twitter: { card: "summary_large_image", images: shareImage(store) },
     icons: store.favicon ? { icon: store.favicon } : undefined,
   };
 }

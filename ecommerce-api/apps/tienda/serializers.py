@@ -48,6 +48,7 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
     social = serializers.SerializerMethodField()
     theme = serializers.SerializerMethodField()
     modules = serializers.SerializerMethodField()
+    seo = serializers.SerializerMethodField()
     checkout = serializers.SerializerMethodField()
     banners = serializers.SerializerMethodField()
 
@@ -65,6 +66,7 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "social",
             "theme",
             "modules",
+            "seo",
             "checkout",
             "banners",
         )
@@ -87,6 +89,18 @@ class ConfiguracionTiendaPublicSerializer(serializers.ModelSerializer):
             "phone": obj.contact_phone,
             "whatsapp": obj.whatsapp,
             "address": obj.address,
+            "hours": obj.business_hours,
+            "serviceArea": obj.service_area,
+        }
+
+    def get_seo(self, obj):
+        return {
+            "homeTitle": obj.seo_home_title,
+            "homeDescription": obj.seo_home_description,
+            "catalogTitle": obj.seo_catalog_title,
+            "catalogDescription": obj.seo_catalog_description,
+            "categorySuffix": obj.seo_category_suffix,
+            "image": _file_url(self._request(), obj.seo_image),
         }
 
     def get_social(self, obj):
@@ -162,13 +176,16 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
     remove_logo = serializers.BooleanField(write_only=True, required=False, default=False)
     remove_favicon = serializers.BooleanField(write_only=True, required=False, default=False)
     remove_logo_dark = serializers.BooleanField(write_only=True, required=False, default=False)
+    remove_seo_image = serializers.BooleanField(write_only=True, required=False, default=False)
     brand_locked = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = ConfiguracionTienda
         fields = (
             "name", "slogan", "description", "logo", "logo_dark", "favicon", "remove_logo", "remove_logo_dark", "remove_favicon",
-            "contact_email", "contact_phone", "whatsapp", "address",
+            "contact_email", "contact_phone", "whatsapp", "address", "business_hours", "service_area",
+            "seo_home_title", "seo_home_description", "seo_catalog_title", "seo_catalog_description", "seo_category_suffix",
+            "seo_image", "remove_seo_image",
             "facebook_url", "instagram_url", "tiktok_url",
             "primary_color", "secondary_color", "background_color", "text_color",
             "theme_mode", "font_family", "heading_font", "header_style", "button_radius", "brand_locked", "currency",
@@ -191,10 +208,18 @@ class ConfiguracionTiendaStaffSerializer(serializers.ModelSerializer):
         if instance.brand_locked:  # la marca la define quien instala la tienda, no el dueño
             for name in THEME_FIELDS:
                 validated_data.pop(name, None)
-        for flag, field in (("remove_logo", "logo"), ("remove_logo_dark", "logo_dark"), ("remove_favicon", "favicon")):
+        for flag, field in (("remove_logo", "logo"), ("remove_logo_dark", "logo_dark"), ("remove_favicon", "favicon"), ("remove_seo_image", "seo_image")):
             if validated_data.pop(flag, False) and field not in validated_data:
                 getattr(instance, field).delete(save=False)
                 setattr(instance, field, "")
+        if validated_data.get("seo_image"):
+            from apps.core.images import cover_jpeg
+
+            try:
+                validated_data["seo_image"] = cover_jpeg(validated_data["seo_image"])
+            except Exception:
+                raise serializers.ValidationError({"seo_image": "La imagen está dañada o no es válida."})
+            validated_data["seo_image"].name = "compartir.jpg"
         return super().update(instance, validated_data)
 
 
